@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "关闭应用",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "应用已打开。可以将此窗口最小化；只要不关闭它，任务和邮件就会继续运行。",
   "No se ha podido abrir la aplicación.": "无法打开应用。",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "无法使用端口 {0}；应用可能已经打开"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "无法使用端口 {0}；应用可能已经打开",
+  "organigrama": "组织结构图",
+  "INCRUSTADO": "嵌入代码",
+  "codigo_incrustar": "要嵌入的代码",
+  "nota_incrustar": "粘贴 X、YouTube 等网站提供的代码以显示其内容。该代码无法读取本应用程序的数据。",
+  "Falta el código del panel": "缺少面板的代码",
+  "Ese panel ya no existe": "该面板已不存在"
 }

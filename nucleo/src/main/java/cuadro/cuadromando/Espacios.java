@@ -7,9 +7,12 @@ import java.util.List;
 /** Espacios de trabajo: páginas que cada organización compone con los gráficos que le interesan. */
 public final class Espacios {
     /** Lo que se puede poner. Los cuatro primeros salen de la visión elegida. */
-    public enum Tipo { TARTA_PESOS, BARRAS_PERSPECTIVAS, LINEAS_FECHAS, TABLA_KPI, CONSULTA, WEB }
+    public enum Tipo { TARTA_PESOS, BARRAS_PERSPECTIVAS, LINEAS_FECHAS, TABLA_KPI, CONSULTA, WEB, INCRUSTADO }
 
-    /** @param ancho 1 para media página y 2 para la página entera */
+    /**
+     * @param ancho 1 para media página y 2 para la página entera
+     * @param direccion la de la página, o el código que se incrusta
+     */
     public record Panel(Tipo tipo, String titulo, int ancho, Long consulta, String direccion) {}
 
     public record Espacio(Long id, String nombre, String descripcion, List<Panel> paneles) {}
@@ -33,6 +36,7 @@ public final class Espacios {
         for (Panel p : e.paneles()) {
             if (p.tipo() == Tipo.CONSULTA && p.consulta() == null) throw new ErrorUso("Elige la consulta del panel");
             if (p.tipo() == Tipo.WEB && !p.direccion().matches("https://[^\\s/]+(/\\S*)?")) throw new ErrorUso("La dirección de la página tiene que empezar por https://");
+            if (p.tipo() == Tipo.INCRUSTADO && p.direccion().isBlank()) throw new ErrorUso("Falta el código del panel");
         }
         return base.transaccion(() -> {
             if (!base.consultar("SELECT 1 FROM espacio WHERE nombre = ? AND id IS NOT ?", _ -> true, e.nombre(), e.id()).isEmpty())
@@ -42,10 +46,16 @@ public final class Espacios {
             for (int i = 0; i < e.paneles().size(); i++) {
                 Panel p = e.paneles().get(i);
                 base.ejecutar("INSERT INTO espacio_panel (espacio, posicion, tipo, titulo, ancho, consulta, direccion) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        id, i, p.tipo(), p.titulo(), p.ancho(), p.tipo() == Tipo.CONSULTA ? p.consulta() : null, p.tipo() == Tipo.WEB ? p.direccion() : "");
+                        id, i, p.tipo(), p.titulo(), p.ancho(), p.tipo() == Tipo.CONSULTA ? p.consulta() : null, List.of(Tipo.WEB, Tipo.INCRUSTADO).contains(p.tipo()) ? p.direccion() : "");
             }
             return id;
         });
+    }
+
+    /** El código de un panel incrustado, que se enseña aparte del resto de la página. */
+    public String incrustado(long espacio, int posicion) {
+        return base.consultar("SELECT direccion FROM espacio_panel WHERE espacio = ? AND posicion = ? AND tipo = ?", r -> r.getString(1),
+                espacio, posicion, Tipo.INCRUSTADO).stream().findFirst().orElseThrow(() -> new ErrorUso("Ese panel ya no existe"));
     }
 
     public void borrar(long id) {

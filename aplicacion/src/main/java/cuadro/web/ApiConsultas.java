@@ -17,6 +17,7 @@ import java.util.Map;
 final class ApiConsultas {
     private static final int NOMBRE_MAXIMO = 100;
     private static final int DIRECCION_MAXIMA = 1_000;
+    private static final int CODIGO_MAXIMO = 10_000;
     private static final int SQL_MAXIMO = 20_000;
 
     private final Consultas consultas;
@@ -41,6 +42,7 @@ final class ApiConsultas {
                 Map.entry("POST /fuentes", new Ruta(Permiso.ADMINISTRAR, this::guardarFuente)),
                 Map.entry("POST /fuentes/borrar", new Ruta(Permiso.ADMINISTRAR, p -> cambiar(p, "ELIMINAR_FUENTE", id(p), () -> consultas.borrarFuente(id(p))))),
                 Map.entry("GET /espacios", new Ruta(Permiso.VER, _ -> Map.of("espacios", espacios.listar(), "tipos", List.of(Espacios.Tipo.values())))),
+                Map.entry("GET /espacios/incrustado", new Ruta(Permiso.VER, p -> new Incrustado(espacios.incrustado(id(p), p.datos().entero("panel"))))),
                 Map.entry("POST /espacios", new Ruta(Permiso.ADMINISTRAR, this::guardarEspacio)),
                 Map.entry("POST /espacios/borrar", new Ruta(Permiso.ADMINISTRAR, p -> cambiar(p, "ELIMINAR_ESPACIO", id(p), () -> espacios.borrar(id(p))))));
     }
@@ -77,7 +79,7 @@ final class ApiConsultas {
     private Object guardarEspacio(Peticion p) {
         Datos d = p.datos();
         var paneles = d.grupos("paneles").stream().map(x -> new Panel(x.opcion("tipo", Espacios.Tipo.class), x.textoLibre("titulo", NOMBRE_MAXIMO),
-                x.si("entero") ? 2 : 1, x.idOpcional("consulta"), x.textoLibre("direccion", DIRECCION_MAXIMA))).toList();
+                x.si("entero") ? 2 : 1, x.idOpcional("consulta"), x.textoLibre("direccion", CODIGO_MAXIMO))).toList();
         Espacio e = new Espacio(d.idOpcional("id"), d.textoLibre("nombre", NOMBRE_MAXIMO), d.textoLibre("descripcion", DIRECCION_MAXIMA), paneles);
         return cambiar(p, "GUARDAR_ESPACIO", e.nombre(), () -> espacios.guardar(e));
     }

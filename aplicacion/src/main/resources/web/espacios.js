@@ -28,7 +28,7 @@ export async function verEspacios(contenido) {
   }
   await conInforme(zona, async (resultado, informe) => {
     const paneles = await Promise.all(actual.paneles.map(async p => {
-      const contenidoPanel = await PINTAR[p.tipo](p, informe, consultas);
+      const contenidoPanel = await PINTAR[p.tipo](p, informe, consultas, `id=${actual.id}&panel=${actual.paneles.indexOf(p)}`);
       return el('article', { class: 'panel' + (p.ancho === 2 ? ' entera' : '') }, el('h3', {}, p.titulo || consultas.find(c => c.id === p.consulta)?.nombre || t(p.tipo)), contenidoPanel);
     }));
     resultado.replaceChildren(cabeceraVision(informe.vision), salidas(actual.nombre, resultado), actual.descripcion ? el('p', { class: 'nota' }, actual.descripcion) : '', el('div', { class: 'espacio' }, paneles));
@@ -54,6 +54,8 @@ const PINTAR = {
   },
   // Página de otra web, aislada de esta aplicación.
   WEB: p => el('iframe', { src: p.direccion, title: p.titulo || p.direccion, sandbox: 'allow-scripts allow-same-origin allow-popups allow-forms', referrerpolicy: 'no-referrer', loading: 'lazy' }),
+  // Código que da otra web, aislado también.
+  INCRUSTADO: (p, _, consultas, cual) => el('iframe', { src: 'api/espacios/incrustado?' + cual, title: p.titulo || t(p.tipo), sandbox: 'allow-scripts allow-popups allow-forms', loading: 'lazy' }),
 };
 
 function editar(contenido, espacio, tipos, consultas, volver) {
@@ -61,19 +63,21 @@ function editar(contenido, espacio, tipos, consultas, volver) {
   const paneles = el('div', { class: 'tareas' });
   const panel = p => {
     const consulta = lista(t('consulta'), '', [['', t('ninguno')], ...elegir(consultas)], String(p.consulta ?? ''));
-    const direccion = campo(t('direccion_web'), { type: 'url', placeholder: 'https://', value: p.direccion, required: false, maxlength: 1000 });
+    const direccion = campo(t('direccion_web'), { type: 'url', placeholder: 'https://', value: p.tipo === 'WEB' && p.direccion, required: false, maxlength: 1000 });
+    const codigo = el('label', {}, t('codigo_incrustar'), el('textarea', { rows: 4, class: 'codigo', maxlength: 10000, spellcheck: 'false' }, p.tipo === 'INCRUSTADO' ? p.direccion : ''), el('small', {}, t('nota_incrustar')));
     const tipo = lista(t('tipo'), '', tipos.map(n => [n, t(n)]), p.tipo);
     const mostrar = () => {
       consulta.hidden = control(tipo).value !== 'CONSULTA';
       direccion.hidden = control(tipo).value !== 'WEB';
+      codigo.hidden = control(tipo).value !== 'INCRUSTADO';
     };
     tipo.addEventListener('change', mostrar);
     mostrar();
     const titulo = campo(t('titulo'), { value: p.titulo, required: false, maxlength: 100 });
     const entero = casilla(t('ancho_entero'), { checked: p.ancho === 2 });
-    const caja = el('fieldset', { class: 'tarea' }, el('legend', {}, t('panel')), tipo, titulo, consulta, direccion, entero, el('div', { class: 'acciones' },
+    const caja = el('fieldset', { class: 'tarea' }, el('legend', {}, t('panel')), tipo, titulo, consulta, direccion, codigo, entero, el('div', { class: 'acciones' },
       accion('subir', () => caja.previousElementSibling?.before(caja)), accion('quitar', () => caja.remove())));
-    caja.leer = () => ({ tipo: control(tipo).value, titulo: control(titulo).value, consulta: control(consulta).value, direccion: control(direccion).value, entero: control(entero).checked });
+    caja.leer = () => ({ tipo: control(tipo).value, titulo: control(titulo).value, consulta: control(consulta).value, direccion: control(codigo.hidden ? direccion : codigo).value, entero: control(entero).checked });
     return caja;
   };
   paneles.append(...e.paneles.map(panel));
@@ -89,4 +93,4 @@ function editar(contenido, espacio, tipos, consultas, volver) {
   }) : null)));
 }
 
-const control = etiqueta => etiqueta.querySelector('input, select');
+const control = etiqueta => etiqueta.querySelector('input, select, textarea');

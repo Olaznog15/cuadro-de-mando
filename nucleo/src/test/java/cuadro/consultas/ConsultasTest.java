@@ -102,9 +102,12 @@ class ConsultasTest {
         assertThrows(ErrorUso.class, () -> consultas.guardar(c), "repetida");
 
         Espacios espacios = new Espacios(base);
-        List<Panel> paneles = List.of(new Panel(Tipo.CONSULTA, "", 2, id, ""), new Panel(Tipo.WEB, "Noticias", 1, null, "https://example.org/rss"));
+        List<Panel> paneles = List.of(new Panel(Tipo.CONSULTA, "", 2, id, ""), new Panel(Tipo.WEB, "Noticias", 1, null, "https://example.org/rss"),
+                new Panel(Tipo.INCRUSTADO, "Vídeo", 1, null, "<iframe src=\"https://example.org\"></iframe>"));
         long espacio = espacios.guardar(new Espacio(null, "Dirección", "", paneles));
         assertEquals(paneles, espacios.listar().getFirst().paneles());
+        assertEquals(paneles.get(2).direccion(), espacios.incrustado(espacio, 2));
+        assertThrows(ErrorUso.class, () -> espacios.incrustado(espacio, 1), "no es código");
         assertThrows(ErrorUso.class, () -> consultas.borrar(id));
         assertThrows(ErrorUso.class, () -> espacios.guardar(new Espacio(null, "x", "", List.of(new Panel(Tipo.WEB, "", 1, null, "javascript:alert(1)")))));
         espacios.borrar(espacio);

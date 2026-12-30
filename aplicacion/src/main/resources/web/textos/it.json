@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "Chiudi l’applicazione",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "L’applicazione è aperta. Puoi ridurre a icona questa finestra; le attività e le e-mail funzionano finché non la chiudi.",
   "No se ha podido abrir la aplicación.": "Impossibile aprire l’applicazione.",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Impossibile usare la porta {0}; forse l’applicazione è già aperta"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Impossibile usare la porta {0}; forse l’applicazione è già aperta",
+  "organigrama": "Organigramma",
+  "INCRUSTADO": "Codice incorporato",
+  "codigo_incrustar": "Codice da incorporare",
+  "nota_incrustar": "Incolla il codice fornito da X, YouTube e altri siti per mostrarne il contenuto. Non può leggere i dati di questa applicazione.",
+  "Falta el código del panel": "Manca il codice del pannello",
+  "Ese panel ya no existe": "Questo pannello non esiste più"
 }

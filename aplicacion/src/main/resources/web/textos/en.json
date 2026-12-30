@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "Close the application",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "The application is open. You can minimise this window; tasks and emails run as long as you do not close it.",
   "No se ha podido abrir la aplicación.": "The application could not be opened.",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Port {0} cannot be used; the application may already be open"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Port {0} cannot be used; the application may already be open",
+  "organigrama": "Org chart",
+  "INCRUSTADO": "Embedded code",
+  "codigo_incrustar": "Code to embed",
+  "nota_incrustar": "Paste the code that X, YouTube and other websites give you to show their content. It cannot read this application’s data.",
+  "Falta el código del panel": "The panel’s code is missing",
+  "Ese panel ya no existe": "That panel no longer exists"
 }

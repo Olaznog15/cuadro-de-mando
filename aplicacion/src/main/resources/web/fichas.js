@@ -2,6 +2,7 @@ import { avisar, cabeza, elegir, formulario, intentar, nada, pedir, principal, t
 import { editorCodigo } from './codigo.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { icono } from './iconos.js';
+import { verOrganigrama } from './organigrama.js';
 
 const ANIO = new Date().getFullYear();
 const INICIALES = {
@@ -128,8 +129,11 @@ async function verAdjuntos(tipo, ficha) {
   return seccion;
 }
 
-/** Lista de fichas con botones para crear y editar. «mas» puede añadir otro a cada una. */
-export async function tabla(tipo, titulo, columnas, volver, mas = () => null) {
+/** A partir de cuántas fichas hace falta un buscador. */
+const MUCHAS = 10;
+
+/** Lista de fichas con botones para crear y editar. «mas» puede añadir otro a cada una; «acciones» van junto al título. */
+export async function tabla(tipo, titulo, columnas, volver, mas = () => null, ...acciones) {
   const { filas, campos, enlaces } = await pedir('fichas?tipo=' + tipo);
   const mostrar = (fila, nombre) => {
     const c = campos.find(x => x.nombre === nombre);
@@ -138,21 +142,26 @@ export async function tabla(tipo, titulo, columnas, volver, mas = () => null) {
     if (c?.clase !== 'ENLACES') return fila[nombre] ?? '';
     return fila[nombre].map(id => enlaces[c.destino].find(o => o.id === id).nombre).join(', ');
   };
+  const lineas = filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
+    el('td', {}, mas(f), ' ', boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) }))));
+  const textos = lineas.map(l => [...l.cells].slice(0, -1).map(c => c.textContent).join('\n').toLowerCase());
+  const buscar = ({ target }) => lineas.forEach((l, i) => l.hidden = !textos[i].includes(target.value.trim().toLowerCase()));
   return el('section', {},
-    el('div', { class: 'titulo' }, el('h2', {}, t(titulo)),
-      el('button', { class: 'discreto', onclick: () => intentar(() => editar(tipo, null, volver)) }, icono('crear'), t('crear_de', t(tipo)))),
+    el('div', { class: 'titulo' }, el('h2', {}, t(titulo)), el('div', { class: 'acciones' },
+      filas.length > MUCHAS ? el('input', { type: 'search', placeholder: t('buscar'), 'aria-label': t('buscar'), oninput: buscar }) : null, filas.length ? acciones : null,
+      el('button', { class: 'discreto', onclick: () => intentar(() => editar(tipo, null, volver)) }, icono('crear'), t('crear_de', t(tipo))))),
     filas.length ? el('div', { class: 'tabla' }, el('table', {},
       el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t('campo_' + c))), el('th', {}))),
-      el('tbody', {}, filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
-        el('td', {}, mas(f), ' ', boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
+      el('tbody', {}, lineas)))
       :
       nada('vacio'));
 }
 
 export async function verOrganizacion() {
+  const organigrama = tipo => boton(t('organigrama'), { class: 'discreto', onclick: () => intentar(() => verOrganigrama(tipo, verOrganizacion)) });
   const partes = [
-    await tabla('DEPARTAMENTO', 'departamentos', ['codigo', 'nombre', 'superior', 'direccion'], verOrganizacion),
-    await tabla('EMPLEADO', 'empleados', ['codigo', 'nombre', 'cargo', 'departamento', 'superior'], verOrganizacion),
+    await tabla('DEPARTAMENTO', 'departamentos', ['codigo', 'nombre', 'superior', 'direccion'], verOrganizacion, undefined, organigrama('DEPARTAMENTO')),
+    await tabla('EMPLEADO', 'empleados', ['codigo', 'nombre', 'cargo', 'departamento', 'superior'], verOrganizacion, undefined, organigrama('EMPLEADO')),
   ];
   principal.replaceChildren(el('h1', {}, t('organizacion')), ...partes);
 }

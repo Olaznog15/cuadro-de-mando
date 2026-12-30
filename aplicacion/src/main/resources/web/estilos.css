@@ -332,3 +332,18 @@ header summary { list-style: none; cursor: pointer; }
 /* De derecha a izquierda: el código y los dibujos no cambian de sentido. */
 [dir=rtl] select { background-position: left .7rem center; }
 [dir=rtl] :is(.codigo, .CodeMirror, svg, .grafico, .lienzo) { direction: ltr; }
+
+/* Organigrama: cada rama debajo de su superior, unida con líneas. */
+.organigrama { overflow-x: auto; background: var(--papel); border-radius: var(--curva); box-shadow: var(--sombra); padding: 1.5rem 1rem; }
+.organigrama ul { display: flex; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.organigrama > ul { width: max-content; min-width: 100%; }
+.organigrama li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 .5rem; }
+.organigrama li > ul { position: relative; padding-top: 1.25rem; }
+.organigrama li > ul::before { content: ""; position: absolute; top: 0; height: 1.25rem; border-inline-start: 2px solid var(--linea); }
+.organigrama li li { padding-top: 1.25rem; }
+.organigrama li li::before { content: ""; position: absolute; top: 0; inset-inline: 0; border-top: 2px solid var(--linea); }
+.organigrama li li:first-child::before { inset-inline-start: 50%; }
+.organigrama li li:last-child::before { inset-inline-end: 50%; }
+.organigrama li li::after { content: ""; position: absolute; top: 0; height: 1.25rem; border-inline-start: 2px solid var(--linea); }
+.organigrama button { display: grid; gap: .1rem; min-width: 8rem; max-width: 13rem; padding: .6rem .9rem; text-align: center; color: var(--tinta); background: var(--marca-clara); }
+@media print { .organigrama { overflow: visible; } }

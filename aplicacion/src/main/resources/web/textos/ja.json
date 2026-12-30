@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "アプリを閉じる",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "アプリは開いています。このウィンドウは最小化できます。タスクとメールは、閉じるまで動作します。",
   "No se ha podido abrir la aplicación.": "アプリを開けませんでした。",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "ポート {0} を使えません。アプリがすでに開いているかもしれません"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "ポート {0} を使えません。アプリがすでに開いているかもしれません",
+  "organigrama": "組織図",
+  "INCRUSTADO": "埋め込みコード",
+  "codigo_incrustar": "埋め込むコード",
+  "nota_incrustar": "X、YouTube などのサイトがコンテンツ表示用に提供するコードを貼り付けてください。このアプリケーションのデータは読み取れません。",
+  "Falta el código del panel": "パネルのコードがありません",
+  "Ese panel ya no existe": "そのパネルはもう存在しません"
 }

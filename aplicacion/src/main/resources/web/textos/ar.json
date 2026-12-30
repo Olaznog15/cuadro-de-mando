@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "إغلاق التطبيق",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "التطبيق مفتوح. يمكنك تصغير هذه النافذة؛ تعمل المهام والرسائل ما دمت لم تغلقها.",
   "No se ha podido abrir la aplicación.": "تعذر فتح التطبيق.",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "تعذر استخدام المنفذ {0}؛ ربما التطبيق مفتوح بالفعل"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "تعذر استخدام المنفذ {0}؛ ربما التطبيق مفتوح بالفعل",
+  "organigrama": "الهيكل التنظيمي",
+  "INCRUSTADO": "رمز مضمّن",
+  "codigo_incrustar": "الرمز المراد تضمينه",
+  "nota_incrustar": "الصق الرمز الذي توفره X وYouTube ومواقع أخرى لعرض محتواها. لا يمكنه قراءة بيانات هذا التطبيق.",
+  "Falta el código del panel": "رمز اللوحة مفقود",
+  "Ese panel ya no existe": "لم تعد هذه اللوحة موجودة"
 }

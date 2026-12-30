@@ -937,5 +937,11 @@
   "Cerrar la aplicación": "Закрыть приложение",
   "La aplicación está abierta. Puedes minimizar esta ventana; las tareas y los correos salen mientras no la cierres.": "Приложение открыто. Это окно можно свернуть; задачи и письма работают, пока вы его не закроете.",
   "No se ha podido abrir la aplicación.": "Не удалось открыть приложение.",
-  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Не удаётся использовать порт {0}; возможно, приложение уже открыто"
+  "No se puede usar el puerto {0}; quizá la aplicación ya está abierta": "Не удаётся использовать порт {0}; возможно, приложение уже открыто",
+  "organigrama": "Организационная структура",
+  "INCRUSTADO": "Встроенный код",
+  "codigo_incrustar": "Код для встраивания",
+  "nota_incrustar": "Вставьте код, который X, YouTube и другие сайты дают для показа своего содержимого. Он не может читать данные этого приложения.",
+  "Falta el código del panel": "Не указан код панели",
+  "Ese panel ya no existe": "Этой панели больше нет"
 }

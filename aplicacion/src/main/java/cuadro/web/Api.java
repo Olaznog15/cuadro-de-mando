@@ -126,6 +126,10 @@ final class Api extends HttpServlet {
             archivo.enviar(res);
             return;
         }
+        if (respuesta instanceof Incrustado incrustado) {
+            incrustado.enviar(res);
+            return;
+        }
         res.setContentType("application/json");
         res.getOutputStream().write(Json.escribir(respuesta).getBytes(StandardCharsets.UTF_8));
     }

@@ -685,5 +685,9 @@
   "COPIA": "Copia de seguridad",
   "hecho_HACER_COPIA": "Hacer copia de seguridad",
   "hecho_BAJAR_COPIA": "Descargar copia de seguridad",
-  "hecho_RECUPERAR_COPIA": "Recuperar copia de seguridad"
+  "hecho_RECUPERAR_COPIA": "Recuperar copia de seguridad",
+  "organigrama": "Organigrama",
+  "INCRUSTADO": "Código incrustado",
+  "codigo_incrustar": "Código para incrustar",
+  "nota_incrustar": "Pega el código que dan X, YouTube y otras webs para mostrar su contenido. No puede leer los datos de esta aplicación."
 }

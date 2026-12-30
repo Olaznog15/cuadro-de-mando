@@ -56,6 +56,17 @@ class ServidorTest {
     }
 
     @Test
+    void elCodigoIncrustadoQuedaAislado() throws Exception {
+        String codigo = "<script>document.title = 'hola'</script>";
+        var panel = Map.of("tipo", "INCRUSTADO", "titulo", "", "consulta", "", "direccion", codigo, "entero", false);
+        assertEquals(200, enviar(ana, "espacios", Map.of("nombre", "Noticias", "descripcion", "", "paneles", List.of(panel))).statusCode());
+        var respuesta = pedir(ana, "espacios/incrustado?id=1&panel=0");
+        assertTrue(respuesta.body().endsWith(codigo), respuesta.body());
+        assertTrue(respuesta.headers().firstValue("Content-Security-Policy").orElseThrow().startsWith("sandbox allow-scripts allow-popups allow-forms;"));
+        assertEquals(401, pedir(navegador(), "espacios/incrustado?id=1&panel=0").statusCode());
+    }
+
+    @Test
     void cadaRolSoloHaceLoSuyo() throws Exception {
         assertEquals(200, enviar(ana, "usuarios", Map.of("cuenta", "eva", "nombre", "Eva", "clave", CLAVE, "roles", List.of(3))).statusCode());
         HttpClient eva = navegador();
@@ -194,7 +205,7 @@ class ServidorTest {
             }
         }
         for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "codigo", "conexiones", "consultas", "csv", "cuadro", "cubos", "disenos", "ejemplos", "espacios", "estrategia", "estructura",
-                "evaluaciones", "excel", "fichas", "filtro", "firma", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
+                "evaluaciones", "excel", "fichas", "filtro", "firma", "graficoConsulta", "graficos", "informes", "medir", "mejora", "organigrama", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
         }

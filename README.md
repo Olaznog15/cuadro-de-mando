@@ -3,7 +3,8 @@
 Cuadro de mando integral (BSC) que cada persona instala en su equipo. Es una reescritura de
 [bamboobsc](https://github.com/billchen198318/bamboobsc) con menos piezas y sin sus fallos de cálculo y seguridad.
 
-En construcción: el nombre es provisional y todavía faltan funciones.
+Hace lo mismo que bamboobsc, con unas pocas diferencias: [qué cambia](#qué-cambia-respecto-a-bamboobsc).
+El nombre es provisional y todavía no hay una versión publicada.
 
 ## Qué funciona
 
@@ -11,12 +12,12 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Las ocho formas de agregación de bamboobsc y las fórmulas simples
 - Registro de mediciones de toda la organización, de un departamento o de un empleado
 - Edición de visiones, perspectivas, objetivos, KPI, pesos y fórmulas simples
-- Departamentos y empleados, con su jerarquía
+- Departamentos y empleados, con su organigrama
 - Paneles con gráficos, anillo de pesos y mapa de departamentos
 - Informe por departamento, informe personal, tendencias entre dos periodos e histórico diario
 - Pronósticos ARIMA de las puntuaciones
 - Consultas SQL guardadas, con gráficos, sobre estos datos o los de otras bases
-- Espacios de trabajo con los paneles que se elijan, incluidas páginas de otras webs
+- Espacios de trabajo con los paneles que se elijan, incluidos páginas y código de otras webs
 - Informes propios en PDF, diseñados con Jaspersoft Studio
 - Formularios propios, con su página y su programa
 - Cubos OLAP: cruce de dimensiones, detalle, orden, gráfico y consultas MDX
@@ -34,6 +35,17 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Registro de quién ha entrado y qué ha cambiado
 - Copias de seguridad diarias, que se recuperan desde la propia aplicación
 - Español, inglés, alemán, francés, italiano, portugués, ruso, árabe, japonés y chino en la interfaz, los avisos y los correos
+
+## Qué cambia respecto a bamboobsc
+
+- El panel de Twitter es ahora un panel para el código que dan X, YouTube y otras webs. Lo que se vea depende de cada una.
+- Los menús, los programas y sus permisos no se registran a mano: hay un menú fijo y cuatro permisos (ver, medir, editar y
+  administrar), además del límite de departamentos y empleados.
+- La web aparte para el móvil no hace falta, porque la misma se adapta a la pantalla.
+- No están las pantallas internas de la plataforma: sitios de aplicación, «beans», textos de los mensajes, presentación del proyecto y
+  generador de código para programadores.
+- Las plantillas de los informes y de los formularios usan un formato más reciente.
+- Los datos no se importan de una instalación de bamboobsc.
 
 ## Ponerlo en marcha
 
@@ -53,7 +65,7 @@ recuperar. No incluyen las subcarpetas `archivos`, `controladores` y `lenguajes`
 ### Instaladores
 
 `instalador/crear.sh 1.0.0`, después de `mvn package`, crea el del sistema en el que se ejecuta: `.msi` en Windows (con WiX), `.dmg`
-en macOS y `.deb` en Linux. Llevan su propio Java. GitHub crea los tres con la acción «Instaladores». No están firmados, así que
+en macOS y `.deb` en Linux. Llevan su propio Java. GitHub crea los de Windows, Linux y los dos tipos de Mac con la acción «Instaladores». No están firmados, así que
 Windows y macOS avisan la primera vez que se abren.
 
 ## Cómo está organizado
