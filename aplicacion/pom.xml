@@ -1,0 +1,23 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cuadro</groupId><artifactId>cuadro-de-mando</artifactId><version>0.1.0</version></parent>
+  <artifactId>aplicacion</artifactId>
+  <dependencies>
+    <dependency><groupId>cuadro</groupId><artifactId>nucleo</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.apache.tomcat.embed</groupId><artifactId>tomcat-embed-core</artifactId></dependency>
+  </dependencies>
+  <build>
+    <finalName>cuadro-de-mando</finalName>
+    <plugins>
+      <plugin><artifactId>maven-jar-plugin</artifactId>
+        <configuration><archive>
+          <manifest><mainClass>cuadro.web.Principal</mainClass><addClasspath>true</addClasspath><classpathPrefix>lib/</classpathPrefix></manifest>
+          <manifestEntries><Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access></manifestEntries>
+        </archive></configuration></plugin>
+      <plugin><artifactId>maven-dependency-plugin</artifactId>
+        <executions><execution><phase>package</phase><goals><goal>copy-dependencies</goal></goals>
+          <configuration><outputDirectory>${project.build.directory}/lib</outputDirectory><includeScope>runtime</includeScope></configuration>
+        </execution></executions></plugin>
+    </plugins>
+  </build>
+</project>

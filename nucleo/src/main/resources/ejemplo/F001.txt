@@ -1,0 +1,5 @@
+si(target = 0,
+   si(actual = 0, 100, no_calculable("El objetivo es 0")),
+   si(target > 0,
+      actual / target * 100,
+      (target - actual) / target * 100 + 100))

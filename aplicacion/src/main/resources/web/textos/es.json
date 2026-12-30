@@ -1,0 +1,14 @@
+{
+  "cuadro": "Cuadro", "medir": "Medir", "usuarios": "Usuarios", "clave": "Contraseña", "salir": "Salir",
+  "bienvenida": "Crea la primera cuenta", "bienvenida_nota": "Esta cuenta administra la aplicación. Los datos se guardan solo en este equipo.",
+  "cuenta": "Cuenta", "nombre": "Nombre", "clave_nueva": "Contraseña nueva (mínimo 10 caracteres)", "clave_actual": "Contraseña actual",
+  "ejemplo": "Cargar una organización de ejemplo", "empezar": "Empezar", "entrar": "Entrar", "cambiar": "Cambiar",
+  "vision": "Visión", "frecuencia": "Frecuencia", "desde": "Desde", "hasta": "Hasta", "departamento": "Departamento", "empleado": "Empleado",
+  "toda": "Toda la organización", "ninguno": "Ninguno", "calcular": "Calcular", "peso": "Peso", "puntuacion": "Puntuación",
+  "DIA": "Diaria", "SEMANA": "Semanal", "MES": "Mensual", "TRIMESTRE": "Trimestral", "SEMESTRE": "Semestral", "ANUAL": "Anual",
+  "SIN_DATOS": "Sin datos", "ERROR": "Error", "cobertura": "Con datos: {0} % del peso", "BUENA": "Alcanza la referencia", "MALA": "No alcanza la referencia",
+  "sin_vision": "Todavía no hay ninguna visión. Crearla desde la aplicación llegará en la próxima entrega.",
+  "kpi": "KPI", "fecha": "Fecha dentro del periodo", "objetivo": "Valor objetivo", "real": "Valor real", "guardar": "Guardar", "guardado": "Guardado",
+  "rol": "Rol", "crear": "Crear usuario", "estado": "Estado", "activa": "Activa", "inactiva": "Inactiva", "activar": "Activar", "desactivar": "Desactivar",
+  "VER": "Ver", "MEDIR": "Medir", "ADMINISTRAR": "Administrar", "permisos": "Permisos", "sin_conexion": "No se puede conectar con la aplicación"
+}

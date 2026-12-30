@@ -1,0 +1,10 @@
+Cuadro de mando
+
+Reescritura de bamboobsc (https://github.com/billchen198318/bamboobsc),
+Copyright 2012-2020 Chen Xin Nien, licencia Apache 2.0.
+
+Proceden de bamboobsc, con cambios:
+- las reglas de cálculo y los códigos de agregación;
+- las cifras de ejemplo de nucleo/src/main/resources/ejemplo/datos.sql;
+- los resultados de nucleo/src/test/resources/referencia-bamboobsc.json,
+  obtenidos al ejecutar la versión 0.7.8.

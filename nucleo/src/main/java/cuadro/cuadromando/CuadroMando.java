@@ -1,0 +1,216 @@
+package cuadro.cuadromando;
+
+import cuadro.calculo.Agregacion;
+import cuadro.calculo.Calculadora;
+import cuadro.calculo.ErrorFormula;
+import cuadro.calculo.Expresion;
+import cuadro.calculo.Formula;
+import cuadro.calculo.Frecuencia;
+import cuadro.calculo.Medicion;
+import cuadro.calculo.Puntuacion;
+import cuadro.calculo.Valoracion;
+import cuadro.cuadromando.Informe.Color;
+import cuadro.cuadromando.Informe.Nodo;
+import cuadro.cuadromando.Informe.Periodo;
+import cuadro.datos.Base;
+import cuadro.util.ErrorUso;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Lee el cuadro de mando de la base de datos, guarda mediciones y calcula el informe. */
+public final class CuadroMando {
+    public record Opcion(long id, String nombre) {}
+
+    private record Fila(long id, long padre, String nombre, BigDecimal peso, BigDecimal objetivo) {}
+
+    private record Kpi(Fila fila, String unidad, String lenguaje, String formula, Agregacion agregacion,
+            BigDecimal referencia, Valoracion.Criterio criterio, BigDecimal margen) {}
+
+    private static final Color SIN_COLOR = new Color("#444444", "#eeeeee");
+
+    private final Base base;
+
+    public CuadroMando(Base base) {
+        this.base = base;
+    }
+
+    public List<Opcion> visiones() {
+        return opciones("vision");
+    }
+
+    public List<Opcion> departamentos() {
+        return opciones("departamento");
+    }
+
+    public List<Opcion> empleados() {
+        return opciones("empleado");
+    }
+
+    public List<Opcion> kpis() {
+        return opciones("kpi");
+    }
+
+    /** Guarda la medición del periodo que contiene la fecha; si ya existía, la sustituye. */
+    public void medir(long kpi, Frecuencia frecuencia, LocalDate fecha, Long departamento, Long empleado,
+            BigDecimal objetivo, BigDecimal real) {
+        if (departamento != null && empleado != null)
+            throw new ErrorUso("Elige un departamento o un empleado, no los dos");
+        comprobarExiste("kpi", kpi);
+        if (departamento != null) comprobarExiste("departamento", departamento);
+        if (empleado != null) comprobarExiste("empleado", empleado);
+        base.ejecutar("""
+                INSERT INTO medicion (kpi, frecuencia, fecha, departamento, empleado, objetivo, real)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (kpi, frecuencia, fecha, ifnull(departamento, 0), ifnull(empleado, 0))
+                DO UPDATE SET objetivo = excluded.objetivo, real = excluded.real""",
+                kpi, frecuencia, frecuencia.inicio(fecha), departamento, empleado, objetivo, real);
+    }
+
+    public Informe informe(long vision, Filtro filtro) {
+        return base.transaccion(() -> calcular(vision, filtro)); // todas las lecturas ven los mismos datos
+    }
+
+    private Informe calcular(long vision, Filtro filtro) {
+        String nombre = base.consultar("SELECT nombre FROM vision WHERE id = ?", r -> r.getString(1), vision)
+                .stream().findFirst().orElseThrow(() -> new ErrorUso("No existe esa visión"));
+        TreeMap<Integer, Color> colores = new TreeMap<>();
+        base.consultar("SELECT desde, texto, fondo FROM color",
+                r -> colores.put(r.getInt(1), new Color(r.getString(2), r.getString(3))));
+        List<String> columnas = filtro.frecuencia().columnas(filtro.desde(), filtro.hasta());
+        Map<Long, List<Medicion>> mediciones = mediciones(vision, filtro);
+
+        Map<Long, List<Nodo>> kpis = kpis(vision, filtro).stream().collect(Collectors.groupingBy(k -> k.fila().padre(),
+                Collectors.mapping(k -> nodoKpi(k, mediciones.getOrDefault(k.fila().id(), List.of()), columnas,
+                        filtro.frecuencia(), colores), Collectors.toList())));
+        Map<Long, List<Nodo>> objetivos = agrupar(filas("""
+                SELECT o.id, o.perspectiva, o.nombre, o.peso, o.objetivo FROM objetivo o
+                JOIN perspectiva p ON p.id = o.perspectiva WHERE p.vision = ? ORDER BY o.id""", vision),
+                kpis, columnas, colores, filtro);
+        List<Nodo> perspectivas = agrupar(filas("""
+                SELECT id, vision, nombre, peso, objetivo FROM perspectiva WHERE vision = ? ORDER BY id""", vision),
+                objetivos, columnas, colores, filtro).getOrDefault(vision, List.of());
+        return new Informe(columnas,
+                nodoGrupo(new Fila(vision, 0, nombre, BigDecimal.valueOf(100), null), perspectivas, columnas, colores));
+    }
+
+    /** Con un filtro, los niveles sin ningún KPI asignado no aparecen. */
+    private static Map<Long, List<Nodo>> agrupar(List<Fila> filas, Map<Long, List<Nodo>> hijos, List<String> columnas,
+            TreeMap<Integer, Color> colores, Filtro filtro) {
+        boolean filtrado = filtro.departamento() != null || filtro.empleado() != null;
+        return filas.stream().filter(f -> !filtrado || hijos.containsKey(f.id())).collect(Collectors.groupingBy(Fila::padre,
+                Collectors.mapping(f -> nodoGrupo(f, hijos.getOrDefault(f.id(), List.of()), columnas, colores),
+                        Collectors.toList())));
+    }
+
+    private static Nodo nodoGrupo(Fila f, List<Nodo> hijos, List<String> columnas, TreeMap<Integer, Color> colores) {
+        Map<String, Periodo> periodos = new LinkedHashMap<>();
+        for (String c : columnas) periodos.put(c, periodo(ponderar(hijos, h -> h.periodos().get(c).puntuacion()), colores));
+        Puntuacion p = ponderar(hijos, Nodo::puntuacion);
+        return new Nodo(f.id(), f.nombre(), f.peso(), f.objetivo(), "", p, color(p, colores), null, periodos, hijos);
+    }
+
+    private static Puntuacion ponderar(List<Nodo> hijos, Function<Nodo, Puntuacion> puntuacion) {
+        return Calculadora.ponderar(hijos.stream()
+                .map(h -> new Calculadora.Parte(h.peso(), puntuacion.apply(h))).toList());
+    }
+
+    private static Nodo nodoKpi(Kpi k, List<Medicion> mediciones, List<String> columnas, Frecuencia frecuencia,
+            TreeMap<Integer, Color> colores) {
+        Formula formula = compilar(k.lenguaje(), k.formula());
+        Map<String, List<Medicion>> porColumna = mediciones.stream()
+                .collect(Collectors.groupingBy(m -> frecuencia.columna(m.fecha())));
+        Map<String, Periodo> periodos = new LinkedHashMap<>();
+        for (String c : columnas)
+            periodos.put(c, periodo(Calculadora.kpi(formula, k.agregacion(), porColumna.getOrDefault(c, List.of())), colores));
+        Puntuacion p = Calculadora.kpi(formula, k.agregacion(), mediciones);
+        Valoracion valoracion = p.tieneValor() ? Valoracion.de(p.valor(), k.referencia(), k.criterio(), k.margen()) : null;
+        Fila f = k.fila();
+        return new Nodo(f.id(), f.nombre(), f.peso(), f.objetivo(), k.unidad(), p, color(p, colores), valoracion, periodos, List.of());
+    }
+
+    /** Una fórmula mal escrita no impide ver el informe: solo su KPI sale con error. */
+    private static Formula compilar(String lenguaje, String texto) {
+        try {
+            if (!lenguaje.equals("SIMPLE")) throw new ErrorFormula("El lenguaje " + lenguaje + " no está instalado");
+            return new Expresion(texto);
+        } catch (ErrorFormula e) {
+            return _ -> {
+                throw e;
+            };
+        }
+    }
+
+    private static Periodo periodo(Puntuacion p, TreeMap<Integer, Color> colores) {
+        return new Periodo(p, color(p, colores));
+    }
+
+    /** Como en bamboobsc, el color depende de la parte entera: 59,9 usa el color de 59. */
+    private static Color color(Puntuacion p, TreeMap<Integer, Color> colores) {
+        if (!p.tieneValor()) return SIN_COLOR;
+        var tramo = colores.floorEntry(p.valor().setScale(0, java.math.RoundingMode.FLOOR)
+                .min(BigDecimal.valueOf(Integer.MAX_VALUE)).max(BigDecimal.valueOf(Integer.MIN_VALUE)).intValue());
+        return tramo == null ? SIN_COLOR : tramo.getValue();
+    }
+
+    private List<Kpi> kpis(long vision, Filtro filtro) {
+        return base.consultar("""
+                SELECT k.id, k.objetivo_estrategico, k.nombre, k.peso, k.objetivo, k.minimo, k.unidad, k.agregacion,
+                       k.criterio, k.comparar_con, k.margen, f.lenguaje, f.texto
+                FROM kpi k
+                JOIN formula f ON f.id = k.formula
+                JOIN objetivo o ON o.id = k.objetivo_estrategico
+                JOIN perspectiva p ON p.id = o.perspectiva
+                WHERE p.vision = ?1
+                  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM kpi_departamento d WHERE d.kpi = k.id AND d.departamento = ?2))
+                  AND (?3 IS NULL OR EXISTS (SELECT 1 FROM kpi_empleado e WHERE e.kpi = k.id AND e.empleado = ?3))
+                ORDER BY k.id""",
+                r -> new Kpi(new Fila(r.getLong(1), r.getLong(2), r.getString(3), decimal(r.getString(4)), decimal(r.getString(5))),
+                        r.getString("unidad"), r.getString("lenguaje"), r.getString("texto"),
+                        Agregacion.valueOf(r.getString("agregacion")),
+                        decimal(r.getString(r.getString("comparar_con").equals("MINIMO") ? "minimo" : "objetivo")),
+                        Valoracion.Criterio.valueOf(r.getString("criterio")), decimal(r.getString("margen"))),
+                vision, filtro.departamento(), filtro.empleado());
+    }
+
+    private Map<Long, List<Medicion>> mediciones(long vision, Filtro filtro) {
+        Frecuencia frecuencia = filtro.frecuencia();
+        Map<Long, List<Medicion>> porKpi = new LinkedHashMap<>();
+        base.consultar("""
+                SELECT m.kpi, m.fecha, m.objetivo, m.real FROM medicion m
+                JOIN kpi k ON k.id = m.kpi
+                JOIN objetivo o ON o.id = k.objetivo_estrategico
+                JOIN perspectiva p ON p.id = o.perspectiva
+                WHERE p.vision = ? AND m.frecuencia = ? AND m.fecha BETWEEN ? AND ?
+                  AND m.departamento IS ? AND m.empleado IS ?
+                ORDER BY m.fecha""",
+                r -> porKpi.computeIfAbsent(r.getLong(1), _ -> new ArrayList<>()).add(new Medicion(
+                        LocalDate.parse(r.getString(2)), decimal(r.getString(3)), decimal(r.getString(4)))),
+                vision, frecuencia, frecuencia.inicio(filtro.desde()), filtro.hasta(), filtro.departamento(), filtro.empleado());
+        return porKpi;
+    }
+
+    private List<Fila> filas(String sql, long vision) {
+        return base.consultar(sql, r -> new Fila(r.getLong(1), r.getLong(2), r.getString(3),
+                decimal(r.getString(4)), decimal(r.getString(5))), vision);
+    }
+
+    private List<Opcion> opciones(String tabla) {
+        return base.consultar("SELECT id, nombre FROM " + tabla + " ORDER BY nombre", r -> new Opcion(r.getLong(1), r.getString(2)));
+    }
+
+    private void comprobarExiste(String tabla, long id) {
+        if (base.consultar("SELECT 1 FROM " + tabla + " WHERE id = ?", _ -> true, id).isEmpty())
+            throw new ErrorUso("No existe ese " + (tabla.equals("kpi") ? "KPI" : tabla));
+    }
+
+    private static BigDecimal decimal(String texto) {
+        return new BigDecimal(texto);
+    }
+}

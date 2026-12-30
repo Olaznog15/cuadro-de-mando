@@ -1,0 +1,16 @@
+/** Pide datos a la aplicación. Si algo va mal, lanza un Error con el mensaje para la persona. */
+export async function pedir(ruta, datos, sinConexion = 'Error') {
+  let respuesta;
+  try {
+    respuesta = await fetch('api/' + ruta, datos === undefined ? {} : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Cuadro': '1' },
+      body: JSON.stringify(datos),
+    });
+  } catch {
+    throw new Error(sinConexion);
+  }
+  const contenido = await respuesta.json();
+  if (respuesta.ok) return contenido;
+  throw Object.assign(new Error(contenido.error), { codigo: respuesta.status });
+}

@@ -1,0 +1,8 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cuadro</groupId><artifactId>cuadro-de-mando</artifactId><version>0.1.0</version></parent>
+  <artifactId>nucleo</artifactId>
+  <dependencies>
+    <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId></dependency>
+  </dependencies>
+</project>
