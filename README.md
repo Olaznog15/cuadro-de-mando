@@ -17,6 +17,9 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Pronósticos ARIMA de las puntuaciones
 - Consultas SQL guardadas, con gráficos, sobre estos datos o los de otras bases
 - Espacios de trabajo con los paneles que se elijan, incluidas páginas de otras webs
+- Informes propios en PDF, diseñados con Jaspersoft Studio
+- Formularios propios, con su página y su programa
+- Cubos OLAP: cruce de dimensiones, detalle, orden, gráfico y consultas MDX
 - Fórmulas, cálculos y programas con código en Groovy, BeanShell, Python o R, con editor y prueba
 - Mapa estratégico y análisis DAFO
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
@@ -29,7 +32,6 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 
 ## Qué falta
 
-- OLAP, plantillas de informes y formularios
 - Integraciones
 - El resto de idiomas de bamboobsc y los instaladores
 
@@ -52,9 +54,10 @@ Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta.
 | `nucleo` | Cálculo, base de datos SQLite, cuentas, proyectos y avisos. No sabe nada de la web |
 | `procesos` | Motor de procesos Flowable, con su propia base de datos H2 |
 | `correo` | Envío por SMTP |
+| `codigo` | Código en Groovy, BeanShell, Python y R, informes en PDF, formularios y cubos, en un proceso aparte |
 | `aplicacion` | Servidor Tomcat, API y páginas, escritas en HTML, CSS y JavaScript sin compilar |
 
-Las plantillas de informes, las fórmulas con código, OLAP y las integraciones irán en módulos propios.
+La carpeta `repositorio` guarda cuatro bibliotecas que ya no están en Maven Central.
 
 El esquema de la base de datos está en `nucleo/src/main/resources/esquema`. Para cambiarlo se añade un archivo con el
 número siguiente; los ya publicados no se tocan.
@@ -86,6 +89,16 @@ Solo quien administra puede escribirlo. Se ejecuta en otro proceso, que se para 
 programa programado más de 10 minutos, pero tiene los permisos de este equipo: usa solo código en el que confíes. Python es la
 versión 2.7 (Jython), como en bamboobsc. Para usar R, copia el archivo `renjin-script-engine` en la subcarpeta `lenguajes` de la
 carpeta de datos; no viene incluido porque su licencia es GPL.
+
+## Informes propios, formularios y cubos
+
+Los crea quien administra, en Consultas, y puede ofrecerlos a todas las cuentas. Al crear uno aparece un ejemplo que ya funciona.
+
+- **Informes:** archivos `.jrxml` de Jaspersoft Studio 7. Los de versiones anteriores hay que abrirlos y guardarlos con esa
+  versión. Los parámetros se preguntan antes de hacerlo y también pueden ir en la dirección:
+  `api/plantillas/pdf?id=1&NOMBRE=valor`.
+- **Formularios:** una página en HTML con marcas de FreeMarker y un programa que se hace al abrirla y con cada botón.
+- **Cubos:** un esquema de Mondrian 3 sobre estos datos o los de otra base.
 
 ## Fórmulas simples
 

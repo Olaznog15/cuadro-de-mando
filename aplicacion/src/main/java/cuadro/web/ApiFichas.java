@@ -1,5 +1,6 @@
 package cuadro.web;
 
+import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Campo;
 import cuadro.cuadromando.Csv;
 import cuadro.cuadromando.CuadroMando;
@@ -25,16 +26,19 @@ final class ApiFichas {
     private static final String MEDICION = "MEDICION";
     private static final int TEXTO_MAXIMO = 200;
     private static final int PARRAFO_MAXIMO = 10_000;
+    private static final int PROGRAMA_MAXIMO = 500_000;
     private static final int CODIGO_MAXIMO = 20;
 
     private final Base base;
+    private final Consultas consultas;
     private final Fichas fichas;
     private final Registro registro;
     private final Usuarios usuarios;
     private final CuadroMando cuadro;
 
-    ApiFichas(Base base, Fichas fichas, CuadroMando cuadro, Usuarios usuarios, Registro registro) {
+    ApiFichas(Base base, Consultas consultas, Fichas fichas, CuadroMando cuadro, Usuarios usuarios, Registro registro) {
         this.base = base;
+        this.consultas = consultas;
         this.fichas = fichas;
         this.registro = registro;
         this.usuarios = usuarios;
@@ -49,6 +53,7 @@ final class ApiFichas {
         return base.transaccion(() -> {
             Map<String, Object> enlaces = new LinkedHashMap<>();
             for (Campo c : ficha.campos()) {
+                if (c.clase() == Campo.Clase.FUENTE) enlaces.put(c.clase().name(), consultas.fuentes().stream().map(f -> Map.of("id", f.id(), "nombre", f.nombre())).toList());
                 if (c.destino() == null) continue;
                 enlaces.put(c.destino().name(), fichas.listar(c.destino()).stream()
                         .map(f -> Map.of("id", f.get("id"), "nombre", f.get("nombre"))).toList());
@@ -135,7 +140,9 @@ final class ApiFichas {
     private static Object valor(Campo c, Datos d) {
         return switch (c.clase()) {
             case TEXTO -> c.obligatorio() ? noVacio(c, d, TEXTO_MAXIMO) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
-            case PARRAFO, CODIGO -> c.obligatorio() ? noVacio(c, d, PARRAFO_MAXIMO) : d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
+            case PARRAFO -> d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
+            case CODIGO -> noVacio(c, d, PROGRAMA_MAXIMO);
+            case FUENTE -> d.idOpcional(c.nombre());
             case DECIMAL -> c.obligatorio() ? d.numero(c.nombre()) : d.numeroOpcional(c.nombre());
             case FECHA -> d.fecha(c.nombre());
             case CASILLA -> d.si(c.nombre());

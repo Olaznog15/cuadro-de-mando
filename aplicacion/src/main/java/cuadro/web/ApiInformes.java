@@ -8,6 +8,7 @@ import cuadro.cuadromando.Ajustes.Ajuste;
 import cuadro.cuadromando.Ajustes.Tramo;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.Estrategia;
+import cuadro.cuadromando.Ficha;
 import cuadro.cuadromando.Filtro;
 import cuadro.cuadromando.Historico;
 import cuadro.cuadromando.Informe;
@@ -15,6 +16,7 @@ import cuadro.cuadromando.Pronosticos;
 import cuadro.cuadromando.Tendencias;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
+import cuadro.seguridad.Permiso;
 import cuadro.seguridad.Usuarios;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
@@ -39,7 +41,7 @@ final class ApiInformes {
     private final Pronosticos pronosticos;
     private final Historico historico;
     private final Estrategia estrategia;
-    private final Adjuntos adjuntos;
+    private final Base base;
     private final Ajustes ajustes;
 
     ApiInformes(Base base, Usuarios usuarios, CuadroMando cuadro, Historico historico, Registro registro) {
@@ -50,7 +52,7 @@ final class ApiInformes {
         this.pronosticos = new Pronosticos(base, cuadro);
         this.historico = historico;
         this.estrategia = new Estrategia(base);
-        this.adjuntos = new Adjuntos(base);
+        this.base = base;
         this.ajustes = new Ajustes(base);
     }
 
@@ -119,25 +121,32 @@ final class ApiInformes {
     }
 
     Object listarAdjuntos(Peticion p) {
-        return Map.of("adjuntos", adjuntos.listar().stream().map(a -> Map.of("id", a.id(), "kpi", a.kpi(), "nombre", a.nombre())).toList());
+        return Map.of("adjuntos", adjuntos(p).listar());
     }
 
     Object leerAdjunto(Peticion p) {
-        var a = adjuntos.leer(p.datos().id("id"));
+        var a = adjuntos(p).leer(p.datos().id("id"));
         return new Archivo(a.nombre(), a.bytes());
     }
 
-    /** El cuerpo de la petición es el archivo; el KPI y el nombre van en la dirección. */
+    /** El cuerpo de la petición es el archivo; la ficha y el nombre van en la dirección. */
     Object guardarAdjunto(Peticion p) {
         Datos d = p.datos();
         d.texto("nombre");
         byte[] contenido = p.archivo();
         String nombre = d.textoLibre("nombre", NOMBRE_MAXIMO);
-        return cambiar(p, "ADJUNTAR", d.id("kpi") + " " + nombre, () -> adjuntos.guardar(d.id("kpi"), nombre, contenido));
+        return cambiar(p, "ADJUNTAR", d.id("ficha") + " " + nombre, () -> adjuntos(p).guardar(d.id("ficha"), nombre, contenido));
     }
 
     Object borrarAdjunto(Peticion p) {
-        return cambiar(p, "ELIMINAR_ADJUNTO", String.valueOf(p.datos().id("id")), () -> adjuntos.borrar(p.datos().id("id")));
+        return cambiar(p, "ELIMINAR_ADJUNTO", String.valueOf(p.datos().id("id")), () -> adjuntos(p).borrar(p.datos().id("id")));
+    }
+
+    /** Los de los KPI o, si se pide, los de los informes propios, que solo ve quien administra. */
+    private Adjuntos adjuntos(Peticion p) {
+        if (!p.datos().valores().containsKey("tipo")) return new Adjuntos(base, Ficha.KPI);
+        if (!p.usuario().permisos().contains(Permiso.ADMINISTRAR)) throw new ErrorUso("Solo quien administra puede escribir código");
+        return new Adjuntos(base, Ficha.PLANTILLA);
     }
 
     Object ajustes(Peticion p) {

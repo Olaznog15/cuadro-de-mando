@@ -9,7 +9,7 @@ import java.util.List;
  * @param destino ficha a la que apunta, solo en ENLACE y ENLACES
  */
 public record Campo(String nombre, Clase clase, boolean obligatorio, List<String> opciones, Ficha destino) {
-    public enum Clase { TEXTO, PARRAFO, CODIGO, DECIMAL, FECHA, CASILLA, OPCION, ENLACE, ENLACES }
+    public enum Clase { TEXTO, PARRAFO, CODIGO, DECIMAL, FECHA, CASILLA, OPCION, ENLACE, ENLACES, FUENTE }
 
     static Campo texto(String nombre) {
         return new Campo(nombre, Clase.TEXTO, true, List.of(), null);
@@ -33,6 +33,11 @@ public record Campo(String nombre, Clase clase, boolean obligatorio, List<String
 
     static Campo casilla(String nombre) {
         return new Campo(nombre, Clase.CASILLA, false, List.of(), null);
+    }
+
+    /** Una de las fuentes de {@link cuadro.consultas.Consultas}; ninguna son los datos de la aplicación. */
+    static Campo fuente(String nombre) {
+        return new Campo(nombre, Clase.FUENTE, false, List.of(), null);
     }
 
     static Campo opcion(String nombre, List<String> opciones) {

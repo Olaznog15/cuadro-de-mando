@@ -17,10 +17,19 @@ Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/
   (Copyright 2013-2019 Michael Bostock, licencia ISC, en licencias) y pasadas a GeoJSON.
 - codemirror.js y codemirror.css: CodeMirror 5.65.21 con nueve de sus módulos, unidos en un archivo sin otros cambios.
   Copyright 2017 Marijn Haverbeke y otros, licencia MIT, en licencias.
+- iconos.svg (en la carpeta web): dibujos de Lucide 1.97.0, licencia ISC, en licencias.
+- figtree-*.woff2 y geist-*.woff2: letras Figtree y Geist, licencia SIL Open Font 1.1, en licencias.
 
 Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib:
 - Apache Tomcat, Flowable, SQLite JDBC, Spring, Jackson, MyBatis, Joda-Time, Java UUID Generator, JSpecify,
-  JCL over SLF4J, Apache Groovy, BeanShell y Apache Commons: licencia Apache 2.0.
+  JCL y Log4j over SLF4J, Apache Groovy, BeanShell, Apache Commons, Apache FreeMarker, Apache Batik, Woodstox y olap4j:
+  licencia Apache 2.0.
+- JasperReports: licencia LGPL 3. Código fuente en https://github.com/Jaspersoft/jasperreports
+- JFreeChart: licencia LGPL 2.1. Código fuente en https://github.com/jfree/jfreechart
+- OpenPDF: licencia LGPL 2.1 o MPL 2.0. Código fuente en https://github.com/LibrePDF/OpenPDF
+- Compilador de Eclipse (ECJ): licencia EPL 2.0. Código fuente en https://github.com/eclipse-jdt/eclipse.jdt.core
+- Mondrian, eigenbase-xom, eigenbase-resgen y eigenbase-properties: ver repositorio/LEEME.md.
+- Adobe XMP Core y Stax2: licencia BSD. Letras DejaVu, dentro de jasperreports-fonts: licencia propia, libre.
 - H2 Database Engine: licencia MPL 2.0 o EPL 1.0. Código fuente en https://github.com/h2database/h2database
 - Angus Mail, Angus Activation, Jakarta Mail y Jakarta Activation: licencia EPL 2.0 o BSD de 3 cláusulas.
   Código fuente en https://github.com/eclipse-ee4j

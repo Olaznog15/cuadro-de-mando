@@ -1,5 +1,6 @@
 package cuadro.codigo;
 
+import cuadro.consultas.Controladores;
 import cuadro.programas.Interprete.Acceso;
 import cuadro.programas.Lenguaje;
 import cuadro.util.Json;
@@ -11,6 +12,7 @@ import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -50,15 +52,17 @@ final class Hijo {
             recibidas.forEach((nombre, valor) -> variables.put(nombre.toString(), entrante(valor)));
             Acceso acceso = Acceso.valueOf((String) peticion.get("acceso"));
             Object valor;
-            try (Connection conexion = acceso == Acceso.NINGUNO ? null : abrir(datos, acceso)) {
+            Origen origen = !lenguaje.calcula() && variables.remove("fuente") instanceof Map<?, ?> f ? () -> abrir(f) : () -> abrir(datos, acceso);
+            try (Connection conexion = acceso == Acceso.NINGUNO ? null : origen.abrir()) {
                 Map<String, Object> todas = new LinkedHashMap<>(variables);
                 if (conexion != null) todas.put("conexion", conexion);
+                if (lenguaje == Lenguaje.MDX) todas.put("origen", origen.comoFuente());
                 valor = Motores.ejecutar(lenguaje, texto, todas);
             }
             System.out.flush();
             String escrito = salida.toString(StandardCharsets.UTF_8);
-            respuesta.put("valor", saliente(valor, 0));
-            respuesta.put("variables", saliente(variables, 0));
+            respuesta.put("valor", lenguaje.calcula() ? saliente(valor, 0) : valor);
+            if (lenguaje.calcula()) respuesta.put("variables", saliente(variables, 0));
             respuesta.put("salida", escrito.substring(0, Math.min(SALIDA_MAXIMA, escrito.length())));
         } catch (Throwable e) { // también StackOverflowError y OutOfMemoryError del código ajeno
             respuesta.put("error", Motores.mensaje(e));
@@ -66,11 +70,17 @@ final class Hijo {
         return respuesta;
     }
 
+    private static Connection abrir(Map<?, ?> fuente) throws SQLException {
+        return new Controladores(Path.of(fuente.get("controladores").toString()))
+                .abrir(fuente.get("url").toString(), fuente.get("usuario").toString(), fuente.get("clave").toString());
+    }
+
     private static Connection abrir(String datos, Acceso acceso) throws SQLException {
         SQLiteConfig opciones = new SQLiteConfig();
         opciones.setReadOnly(acceso == Acceso.LECTURA);
         opciones.setBusyTimeout(5000);
         opciones.enforceForeignKeys(true);
+        opciones.setDateStringFormat("yyyy-MM-dd");
         return opciones.createConnection("jdbc:sqlite:" + datos);
     }
 
@@ -92,7 +102,7 @@ final class Hijo {
         };
     }
 
-    private static Object saliente(Object valor, int profundidad) {
+    static Object saliente(Object valor, int profundidad) {
         if (profundidad > PROFUNDIDAD_MAXIMA) return null;
         return switch (Motores.deJava(valor)) {
             case null -> null;

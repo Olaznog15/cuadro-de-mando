@@ -119,7 +119,7 @@ class InformesTest {
 
     @Test
     void losAdjuntosSeGuardanSinCambios() {
-        var adjuntos = new Adjuntos(base);
+        var adjuntos = new Adjuntos(base, Ficha.KPI);
         byte[] bytes = {0, -1, 39, 10};
         adjuntos.guardar(1, "a.bin", bytes);
         long id = adjuntos.listar().getFirst().id();

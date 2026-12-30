@@ -6,11 +6,13 @@ import cuadro.programas.Lenguaje;
 import groovy.lang.Binding;
 import groovy.lang.GroovyShell;
 import groovy.lang.Script;
+import java.sql.Connection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
+import javax.sql.DataSource;
 import org.codehaus.groovy.runtime.InvokerHelper;
 import org.python.core.CodeFlag;
 import org.python.core.CompileMode;
@@ -48,6 +50,9 @@ final class Motores {
             case BEANSHELL -> new Interpreter().eval("if (false) {\n" + arreglar(texto) + "\n;}");
             case PYTHON -> python(texto);
             case R -> r().eval("parse(text = \"" + signos(texto).replace("\\", "\\\\").replace("\"", "\\\"") + "\")");
+            case JASPER -> Informes.preparar(texto);
+            case FREEMARKER -> Paginas.preparar(texto);
+            case MDX -> Cubos.comprobar(texto);
             case SIMPLE -> throw new IllegalArgumentException();
         }
     }
@@ -84,8 +89,19 @@ final class Motores {
                 Object ultimo = motor.eval(signos(texto));
                 yield elegir(ultimo, motor::get);
             }
+            case JASPER -> variables.containsKey("valores") ? Informes.pdf(texto, textos(variables.get("valores")), textos(variables.get("archivos")), (Connection) variables.get("conexion"))
+                    : Informes.parametros(texto);
+            case FREEMARKER -> Paginas.hacer(texto, variables);
+            case MDX -> Cubos.hacer(texto, (String) variables.get("consulta"), (String) variables.getOrDefault("idioma", "es"),
+                    (DataSource) variables.get("origen"));
             case SIMPLE -> throw new IllegalArgumentException();
         };
+    }
+
+    private static Map<String, String> textos(Object mapa) {
+        Map<String, String> m = new LinkedHashMap<>();
+        ((Map<?, ?>) mapa).forEach((k, v) -> m.put(k.toString(), v == null ? "" : v.toString()));
+        return m;
     }
 
     /** Convierte los valores propios de cada lenguaje. */
@@ -145,9 +161,9 @@ final class Motores {
             CompilerFlags opciones = new CompilerFlags(CompilerFlags.getCompilerFlags().toBits() | CodeFlag.CO_FUTURE_DIVISION.flag);
             String limpio = signos(texto).strip().replace("\r\n", "\n") + "\n";
             try {
-                return (PyCode) Py.compile_flags(limpio, "codigo", CompileMode.eval, opciones);
+                return Py.compile_flags(limpio, "codigo", CompileMode.eval, opciones);
             } catch (PyException _) {
-                return (PyCode) Py.compile_flags(limpio, "codigo", CompileMode.exec, opciones);
+                return Py.compile_flags(limpio, "codigo", CompileMode.exec, opciones);
             }
         });
     }

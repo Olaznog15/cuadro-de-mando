@@ -1,4 +1,4 @@
-import { avisar, elegir, formulario, intentar, nada, pedir, principal, t } from './comun.js';
+import { avisar, cabeza, elegir, formulario, intentar, nada, pedir, principal, t } from './comun.js';
 import { editorCodigo } from './codigo.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { icono } from './iconos.js';
@@ -30,7 +30,7 @@ function control(c, valor, enlaces, tipo) {
     case 'PARRAFO':
       return el('label', {}, nombre, el('textarea', { ...base, rows: 4 }, valor ?? ''));
     case 'CODIGO':
-      return editorCodigo(tipo, t(['FORMULA', 'TENDENCIA'].includes(tipo) ? 'campo_texto' : 'codigo_programa'), c.nombre, valor);
+      return editorCodigo(tipo, c.nombre, valor);
     case 'DECIMAL':
       return campo(nombre, { ...base, value: valor, inputmode: 'decimal' });
     case 'FECHA':
@@ -41,6 +41,8 @@ function control(c, valor, enlaces, tipo) {
       return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o || 'ninguno')]), valor ?? '');
     case 'ENLACE':
       return lista(nombre, c.nombre, [...(c.obligatorio ? [] : [['', t('ninguno')]]), ...elegir(enlaces[c.destino])], String(valor ?? ''));
+    case 'FUENTE':
+      return lista(nombre, c.nombre, [['', t('esta_aplicacion')], ...elegir(enlaces.FUENTE)], String(valor ?? ''));
     case 'ENLACES':
       return enlaces[c.destino].length ? el('fieldset', { 'data-enlaces': c.nombre }, el('legend', {}, nombre),
         elegir(enlaces[c.destino]).map(([id, n]) => casilla(n, { value: id, checked: (valor ?? []).includes(Number(id)) }))) : null;
@@ -65,8 +67,7 @@ export async function editar(tipo, fila, volver, valores = {}) {
     avisar(t('crear_antes', t('campo_' + falta.nombre)), true);
     return;
   }
-  principal.replaceChildren(el('div', { class: 'cabeza' }, el('button', { type: 'button', class: 'simple', onclick: () => intentar(volver) }, icono('volver'), t('volver')),
-    el('h1', {}, fila?.nombre ?? t('crear_de', t(tipo))), fila ? el('small', {}, t(tipo), ' · ', fila.codigo) : null),
+  principal.replaceChildren(cabeza(fila?.nombre ?? t('crear_de', t(tipo)), volver, fila ? el('small', {}, t(tipo), ' · ', fila.codigo) : null),
     formulario({ class: 'ficha' }, async (recibidos, form) => {
       for (const grupo of form.querySelectorAll('[data-enlaces]'))
         recibidos[grupo.dataset.enlaces] = [...grupo.querySelectorAll(':checked')].map(c => c.value);
@@ -87,21 +88,23 @@ export async function editar(tipo, fila, volver, valores = {}) {
           avisar(t('eliminado'));
           await volver();
         }),
-      }) : null)), ...(tipo === 'KPI' && fila ? [await verAdjuntos(fila)] : []));
+      }) : null)), ...(['KPI', 'PLANTILLA'].includes(tipo) && fila ? [await verAdjuntos(tipo, fila)] : []));
   scrollTo(0, 0);
 }
 
-async function verAdjuntos(kpi) {
+async function verAdjuntos(tipo, ficha) {
+  const suyos = tipo === 'KPI' ? {} : { tipo };
+  const direccion = datos => new URLSearchParams({ ...suyos, ...datos });
   const seccion = el('section', { class: 'adjuntos' });
   const dibujar = async () => {
-    const { adjuntos } = await pedir('adjuntos');
-    seccion.replaceChildren(el('h2', {}, t('adjuntos')), el('ul', {}, adjuntos.filter(a => a.kpi === kpi.id).map(a => el('li', {},
-      el('a', { href: 'api/adjunto?id=' + a.id, target: '_blank', rel: 'noopener' }, a.nombre), ' ',
+    const { adjuntos } = await pedir('adjuntos?' + direccion());
+    seccion.replaceChildren(el('h2', {}, t('adjuntos')), tipo === 'PLANTILLA' ? el('p', { class: 'nota' }, t('adjuntos_plantilla')) : '', el('ul', {}, adjuntos.filter(a => a.ficha === ficha.id).map(a => el('li', {},
+      el('a', { href: 'api/adjunto?' + direccion({ id: a.id }), target: '_blank', rel: 'noopener' }, a.nombre), ' ',
       boton(t('eliminar'), {
         type: 'button', class: 'discreto', 'aria-label': t('eliminar_de', a.nombre),
         onclick: () => intentar(async () => {
           if (!confirm(t('confirmar', a.nombre))) return;
-          await pedir('adjuntos/borrar', { id: a.id });
+          await pedir('adjuntos/borrar', { ...suyos, id: a.id });
           await dibujar();
         }),
       })))),
@@ -110,7 +113,7 @@ async function verAdjuntos(kpi) {
       onchange: ({ target }) => intentar(async () => {
         const [archivo] = target.files;
         if (!archivo) return;
-        await pedir('adjuntos?' + new URLSearchParams({ kpi: kpi.id, nombre: archivo.name }), archivo);
+        await pedir('adjuntos?' + direccion({ ficha: ficha.id, nombre: archivo.name }), archivo);
         avisar(t('guardado'));
         await dibujar();
       }),

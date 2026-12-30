@@ -6,6 +6,7 @@ import static cuadro.cuadromando.Campo.decimal;
 import static cuadro.cuadromando.Campo.enlace;
 import static cuadro.cuadromando.Campo.enlaces;
 import static cuadro.cuadromando.Campo.fecha;
+import static cuadro.cuadromando.Campo.fuente;
 import static cuadro.cuadromando.Campo.opcion;
 import static cuadro.cuadromando.Campo.parrafo;
 import static cuadro.cuadromando.Campo.texto;
@@ -20,11 +21,13 @@ import java.util.stream.Stream;
 
 /** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
 public enum Ficha {
-    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), AGREGACION("AGR"), KPI("KPI"), PRONOSTICO("PRO"), PROGRAMA("PRG");
+    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), AGREGACION("AGR"), KPI("KPI"), PRONOSTICO("PRO"), PROGRAMA("PRG"),
+    PLANTILLA("INF"), FORMULARIO("FRM"), CUBO("CUB"), ANALISIS("ANA");
 
-    private static final List<String> CODIGO = nombres(Lenguaje.values()).stream().filter(l -> !l.equals(Lenguaje.SIMPLE.name())).toList();
+    private static final List<String> CALCULAN = Stream.of(Lenguaje.values()).filter(Lenguaje::calcula).map(Enum::name).toList();
+    private static final List<String> CODIGO = CALCULAN.stream().filter(l -> !l.equals(Lenguaje.SIMPLE.name())).toList();
     /** Lo que puede tener programas que se hacen al guardarlo. */
-    private static final List<String> SOBRE = Stream.concat(Stream.of("", CuadroMando.MEDICION), Stream.of(values()).filter(f -> f != PROGRAMA).map(Enum::name)).toList();
+    private static final List<String> SOBRE = Stream.concat(Stream.of("", CuadroMando.MEDICION), Stream.of(values()).filter(f -> !f.administrada()).map(Enum::name)).toList();
 
     /** Comienzo de los códigos que se crean solos. */
     final String prefijo;
@@ -44,10 +47,14 @@ public enum Ficha {
                     decimal("objetivo"), decimal("minimo"));
             case OBJETIVO -> List.of(enlace("perspectiva", PERSPECTIVA), texto("nombre"), parrafo("descripcion"),
                     decimal("objetivo"), decimal("minimo"));
-            case FORMULA, TENDENCIA -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", nombres(Lenguaje.values())), codigo("texto"));
+            case FORMULA, TENDENCIA -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", CALCULAN), codigo("texto"));
             case AGREGACION -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", CODIGO), codigo("texto"));
             case PROGRAMA -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", CODIGO), codigo("texto"),
                     opcion("momento", List.of("", "ANTES", "DESPUES")).opcional(), opcion("sobre", SOBRE).opcional());
+            case PLANTILLA, CUBO -> List.of(texto("nombre"), parrafo("descripcion"), fuente("fuente"), codigo("texto"), casilla("para_todos"));
+            case FORMULARIO -> List.of(texto("nombre"), parrafo("descripcion"), codigo("pagina"), opcion("lenguaje", CODIGO), codigo("texto"),
+                    casilla("para_todos"));
+            case ANALISIS -> List.of(texto("nombre"), parrafo("descripcion"), enlace("cubo", CUBO), codigo("texto"), casilla("para_todos"));
             case KPI -> List.of(enlace("objetivo_estrategico", OBJETIVO), texto("nombre"), parrafo("descripcion"),
                     texto("unidad").opcional(), enlace("formula", FORMULA), enlace("tendencia", TENDENCIA).opcional(),
                     opcion("agregacion", nombres(Agregacion.values())), enlace("agregacion_propia", AGREGACION).opcional(),
@@ -60,6 +67,19 @@ public enum Ficha {
                     opcion("diferencias", List.of("1", "2", "3", "4", "5")), opcion("periodos", List.of("1", "2", "3", "4", "5", "6")),
                     opcion("frecuencia", nombres(Frecuencia.values())), fecha("desde"), fecha("hasta"),
                     enlace("departamento", DEPARTAMENTO).opcional(), enlace("empleado", EMPLEADO).opcional());
+        };
+    }
+
+    /** Las que solo puede ver y cambiar quien administra, porque lo que hacen tiene acceso a todos los datos. */
+    boolean administrada() {
+        return this == PROGRAMA || disenada();
+    }
+
+    /** Las que se pueden ofrecer a todas las cuentas con {@link Disenos}. */
+    boolean disenada() {
+        return switch (this) {
+            case PLANTILLA, FORMULARIO, CUBO, ANALISIS -> true;
+            default -> false;
         };
     }
 

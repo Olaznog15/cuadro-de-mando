@@ -32,6 +32,9 @@ public final class Consultas implements AutoCloseable {
     /** @param cortado si había más filas de las que se enseñan */
     public record Resultado(List<String> columnas, List<List<Object>> filas, boolean cortado) {}
 
+    /** Lo que hace falta para conectarse a una fuente. */
+    public record Acceso(String url, String usuario, String clave, String controladores) {}
+
     private static final int FILAS_MAXIMAS = 5_000;
     private static final int SEGUNDOS_MAXIMOS = 30;
     /** Guardan contraseñas, notas privadas o respuestas anónimas. */
@@ -41,9 +44,12 @@ public final class Consultas implements AutoCloseable {
     private final Controladores controladores;
     private final ScheduledExecutorService vigilante = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
 
+    private final Path carpeta;
+
     /** @param controladores carpeta con los controladores de otras bases de datos */
     public Consultas(Base base, Path controladores) {
         this.base = base;
+        this.carpeta = controladores;
         this.controladores = new Controladores(controladores);
     }
 
@@ -162,11 +168,15 @@ public final class Consultas implements AutoCloseable {
         vigilante.shutdownNow();
     }
 
+    public Acceso acceso(long fuente) {
+        return base.consultar("SELECT url, usuario, clave FROM fuente WHERE id = ?",
+                r -> new Acceso(r.getString(1), r.getString(2), r.getString(3), carpeta.toString()), fuente)
+                .stream().findFirst().orElseThrow(() -> new ErrorUso("Esa fuente de datos ya no existe"));
+    }
+
     private Connection abrir(Long fuente) throws SQLException {
         if (fuente == null) return base.abrirLectura();
-        record Acceso(String url, String usuario, String clave) {}
-        Acceso a = base.consultar("SELECT url, usuario, clave FROM fuente WHERE id = ?", r -> new Acceso(r.getString(1), r.getString(2), r.getString(3)), fuente)
-                .stream().findFirst().orElseThrow(() -> new ErrorUso("Esa fuente de datos ya no existe"));
+        Acceso a = acceso(fuente);
         return controladores.abrir(a.url(), a.usuario(), a.clave());
     }
 

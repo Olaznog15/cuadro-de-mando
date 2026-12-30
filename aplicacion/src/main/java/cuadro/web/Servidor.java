@@ -7,6 +7,7 @@ import cuadro.codigo.ProcesoAparte;
 import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Ajustes;
 import cuadro.cuadromando.CuadroMando;
+import cuadro.cuadromando.Disenos;
 import cuadro.cuadromando.Espacios;
 import cuadro.cuadromando.Fichas;
 import cuadro.cuadromando.Historico;
@@ -44,14 +45,16 @@ public final class Servidor implements AutoCloseable {
     private static final int MINUTOS_SESION = 30;
     private static final int SEGUNDOS_TAREAS = 60;
     private static final Duration LIMITE_FORMULAS = Duration.ofSeconds(10);
+    private static final Duration LIMITE_DOCUMENTOS = Duration.ofMinutes(1);
     private static final Duration LIMITE_TAREAS = Duration.ofMinutes(10);
 
     private final Tomcat tomcat = new Tomcat();
     private final Base base;
     private final Motor motor;
     private final Consultas consultas;
-    /** Uno para lo que alguien espera viendo la pantalla y otro para lo que tarda. */
+    /** Cada uno en su proceso, para que lo que tarda no haga esperar a lo demás. */
     private final Interprete formulas;
+    private final Interprete documentos;
     private final Interprete tareasConCodigo;
     private final ScheduledExecutorService segundoPlano = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
     private boolean cerrado;
@@ -63,6 +66,7 @@ public final class Servidor implements AutoCloseable {
         consultas = new Consultas(base, datos.resolve("controladores"));
         Path lenguajes = datos.resolve("lenguajes");
         formulas = new ProcesoAparte(datos.resolve("cuadro.db"), lenguajes, LIMITE_FORMULAS);
+        documentos = new ProcesoAparte(datos.resolve("cuadro.db"), lenguajes, LIMITE_DOCUMENTOS);
         tareasConCodigo = new ProcesoAparte(datos.resolve("cuadro.db"), lenguajes, LIMITE_TAREAS);
         Clock local = reloj.withZone(ZoneId.systemDefault());
         try {
@@ -87,8 +91,9 @@ public final class Servidor implements AutoCloseable {
             Ajustes ajustes = new Ajustes(base);
             Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, local, ajustes::textos);
             Agenda agenda = new Agenda(base, correo);
-            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, new Fichas(base, programas), cuadro, historico, registro, List.of(
+            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, consultas, new Fichas(base, programas), cuadro, historico, registro, List.of(
                     new ApiProgramas(programas, registro).rutas(),
+                    new ApiDisenos(new Disenos(base, consultas, documentos), registro).rutas(),
                     new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
                     new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas(),
                     new ApiConsultas(consultas, new Espacios(base), registro).rutas()))).addMapping("/api/*");
@@ -127,6 +132,7 @@ public final class Servidor implements AutoCloseable {
             System.err.println("Al cerrar el servidor: " + e.getMessage());
         } finally {
             formulas.close();
+            documentos.close();
             tareasConCodigo.close();
             consultas.close();
             motor.close();

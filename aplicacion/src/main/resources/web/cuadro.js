@@ -46,7 +46,7 @@ function pintarResumen({ vision }, ajustes, adjuntos) {
     el('div', { class: 'nombre' }, n.nombre, marca(n), el('small', {}, `${t('peso')} ${n.peso} %`), conDetalles ? detalles(n, ajustes, suyos) : null),
     el('div', { class: 'barra-valor', 'aria-hidden': 'true' }, el('span', { style: { width: Math.max(0, Math.min(100, n.valor ?? 0)) + '%', background: tono(n) } })),
     chispa(n.periodos.map(p => p.valor)), insignia(n)),
-  n.hijos.length ? el('ul', {}, n.hijos.map(k => fila(k, 'kpi', adjuntos.filter(a => a.kpi === k.id)))) : null);
+  n.hijos.length ? el('ul', {}, n.hijos.map(k => fila(k, 'kpi', adjuntos.filter(a => a.ficha === k.id)))) : null);
   return el('div', { class: 'perspectivas' }, vision.hijos.map(p => el('details', { class: 'perspectiva', open: true },
     el('summary', {}, el('div', { class: 'total' }, anillo(p.valor, tono(p)), el('strong', {}, insignia(p))),
       el('div', { class: 'nombre' }, el('h2', {}, p.nombre), el('small', {}, `${t('peso')} ${p.peso} %`, p.objetivo == null ? '' : ` · ${t('meta', numero.format(p.objetivo))}`), conDetalles ? detalles(p, ajustes, []) : null),
@@ -58,7 +58,7 @@ function pintarTabla({ columnas, vision }, ajustes, adjuntos) {
   const cabecera = coloresCabecera(ajustes);
   const filas = [];
   const agregar = (nodo, nivel) => {
-    const suyos = nivel === 3 ? adjuntos.filter(a => a.kpi === nodo.id) : [];
+    const suyos = nivel === 3 ? adjuntos.filter(a => a.ficha === nodo.id) : [];
     filas.push(el('tr', { class: 'nivel' + nivel },
       el('td', {}, nodo.nombre, marca(nodo), conDetalles ? detalles(nodo, ajustes, suyos) : null),
       el('td', {}, nodo.peso + ' %'), celda(nodo), nodo.periodos.map(celda)));

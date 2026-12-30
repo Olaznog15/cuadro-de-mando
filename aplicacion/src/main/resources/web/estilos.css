@@ -208,6 +208,23 @@ section + section { margin-top: 1.75rem; }
 form.ancha > div > textarea { width: 100%; }
 .CodeMirror { height: auto; min-height: 8rem; border: 1px solid var(--borde); border-radius: var(--curva-campo); font-family: ui-monospace, Consolas, monospace; font-size: .875rem; }
 .CodeMirror-focused { outline: 3px solid var(--foco); outline-offset: 1px; }
+.CodeMirror.largo { height: 30rem; }
+.pdf { width: 100%; height: min(80vh, 60rem); border: 1px solid var(--borde); border-radius: var(--curva-campo); background: var(--papel); }
+.propio { display: block; }
+.dimensiones { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem 1.5rem; }
+.dimension { display: flex; flex-wrap: wrap; gap: .5rem; align-content: start; }
+.dimension > strong { flex: 1 0 100%; }
+.dimension > label { flex: 1; }
+.medidas { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 1.25rem 0 1rem; align-items: center; }
+.cubo, .cubo + details { margin-bottom: 1.25rem; }
+.cubo + details textarea { width: 100%; margin: .5rem 0; }
+.cruzada tbody th { font-size: inherit; font-weight: 500; color: var(--tinta); text-align: left; }
+.cruzada thead th[colspan] { text-align: center; }
+.cruzada tbody th button { color: inherit; text-align: left; }
+.cruzada th button { padding: .1rem .3rem; font-weight: inherit; }
+.cruzada tbody .hoja { margin-left: 1.9rem; }
+.cruzada .abrir .icono { transform: rotate(-90deg); }
+.cruzada .abrir[aria-expanded=true] .icono { transform: none; }
 .resultado { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; }
 
 .nota { max-width: 60rem; }

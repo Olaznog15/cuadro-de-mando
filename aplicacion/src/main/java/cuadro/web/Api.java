@@ -1,6 +1,7 @@
 package cuadro.web;
 
 import cuadro.calculo.Frecuencia;
+import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Ajustes;
 import cuadro.cuadromando.Ajustes.Ajuste;
 import cuadro.cuadromando.CuadroMando;
@@ -32,7 +33,7 @@ import java.util.Optional;
 /** Direcciones que usa la interfaz. Reciben y devuelven JSON. */
 final class Api extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    private static final int CUERPO_MAXIMO = 64 * 1024;
+    private static final int CUERPO_MAXIMO = 1024 * 1024;
     private static final String USUARIO = "usuario";
     private static final String SESION = "sesion";
 
@@ -52,12 +53,12 @@ final class Api extends HttpServlet {
     private final transient Map<String, Ruta> rutas;
 
     /** @param partes rutas de otras partes de la aplicación */
-    Api(Base base, Usuarios usuarios, Fichas guardadas, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
+    Api(Base base, Usuarios usuarios, Consultas consultas, Fichas guardadas, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
         this.base = base;
         this.usuarios = usuarios;
         this.cuadro = cuadro;
         this.registro = registro;
-        ApiFichas fichas = new ApiFichas(base, guardadas, cuadro, usuarios, registro);
+        ApiFichas fichas = new ApiFichas(base, consultas, guardadas, cuadro, usuarios, registro);
         ApiInformes informes = new ApiInformes(base, usuarios, cuadro, historico, registro);
         ApiUsuarios cuentas = new ApiUsuarios(base, usuarios, cuadro, registro);
         this.rutas = new HashMap<>(Map.ofEntries(

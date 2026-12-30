@@ -14,7 +14,12 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <jasper>7.1.1</jasper>
   </properties>
+  <repositories>
+    <!-- Bibliotecas que ya no están en Maven Central; ver repositorio/LEEME.md. -->
+    <repository><id>propio</id><url>file://${maven.multiModuleProjectDirectory}/repositorio</url></repository>
+  </repositories>
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId><version>3.55.0.0</version></dependency>
@@ -29,6 +34,19 @@
       <dependency><groupId>org.apache.groovy</groupId><artifactId>groovy-xml</artifactId><version>6.0.2</version></dependency>
       <dependency><groupId>org.apache-extras.beanshell</groupId><artifactId>bsh</artifactId><version>2.0b6</version></dependency>
       <dependency><groupId>org.python</groupId><artifactId>jython-standalone</artifactId><version>2.7.5</version></dependency>
+      <dependency><groupId>org.freemarker</groupId><artifactId>freemarker</artifactId><version>2.3.35</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports</artifactId><version>${jasper}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-pdf</artifactId><version>${jasper}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-groovy</artifactId><version>${jasper}</version>
+        <exclusions><exclusion><groupId>org.kohsuke</groupId><artifactId>groovy-sandbox</artifactId></exclusion></exclusions></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-jdt</artifactId><version>${jasper}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-charts</artifactId><version>${jasper}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-fonts</artifactId><version>${jasper}</version></dependency>
+      <!-- La versión que pide JasperReports, igual que groovy-sandbox, no está en Maven Central. -->
+      <dependency><groupId>com.github.librepdf</groupId><artifactId>openpdf</artifactId><version>1.3.43</version></dependency>
+      <dependency><groupId>pentaho</groupId><artifactId>mondrian</artifactId><version>3.12.0.1-196</version>
+        <exclusions><exclusion><groupId>xerces</groupId><artifactId>xercesImpl</artifactId></exclusion><exclusion><groupId>xml-apis</groupId><artifactId>xml-apis</artifactId></exclusion></exclusions></dependency>
+      <dependency><groupId>org.slf4j</groupId><artifactId>log4j-over-slf4j</artifactId><version>2.0.17</version></dependency>
       <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>6.1.3</version><scope>test</scope></dependency>
     </dependencies>
   </dependencyManagement>

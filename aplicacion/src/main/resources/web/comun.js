@@ -65,6 +65,8 @@ export const tabla = (columnas, filas, hoja) => el('div', { class: 'tabla' }, el
   el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t(c))), el('th', {}))), el('tbody', {}, filas)));
 /** Lo que se ve donde todavía no hay datos. */
 export const nada = clave => el('p', { class: 'nada' }, icono('nada'), t(clave));
+/** Título de una pantalla que se abre desde otra, con el botón para volver. */
+export const cabeza = (titulo, volver, ...mas) => el('div', { class: 'cabeza' }, el('button', { type: 'button', class: 'simple', onclick: () => intentar(volver) }, icono('volver'), t('volver')), el('h1', {}, titulo), ...mas);
 export const texto = (...contenido) => el('td', { class: 'izquierda' }, ...contenido);
 export const accion = (clave, hacer, clase = 'discreto') => boton(t(clave), { class: clase, type: 'button', onclick: () => intentar(hacer) });
 export const eliminar = (nombre, hacer) => accion('eliminar', async () => {

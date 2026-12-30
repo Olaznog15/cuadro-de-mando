@@ -15,7 +15,7 @@ import java.util.ServiceLoader;
 import org.sqlite.SQLiteConfig;
 
 /** Se conecta a otras bases de datos con los controladores JDBC que haya en una carpeta. Para añadir uno basta con copiar su archivo. */
-final class Controladores {
+public final class Controladores {
     private static final SQLiteConfig SOLO_LECTURA = new SQLiteConfig();
 
     static {
@@ -26,12 +26,12 @@ final class Controladores {
     private List<Path> cargados = List.of();
     private ClassLoader cargador = Controladores.class.getClassLoader();
 
-    Controladores(Path carpeta) {
+    public Controladores(Path carpeta) {
         this.carpeta = carpeta;
     }
 
     /** Abre una conexión que solo puede leer, si el controlador lo permite. */
-    Connection abrir(String url, String usuario, String clave) throws SQLException {
+    public Connection abrir(String url, String usuario, String clave) throws SQLException {
         boolean sqlite = url.startsWith("jdbc:sqlite:"); // solo se puede limitar a lectura al abrirla
         Properties datos = sqlite ? SOLO_LECTURA.toProperties() : new Properties();
         if (!usuario.isEmpty()) datos.put("user", usuario);

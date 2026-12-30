@@ -26,7 +26,7 @@ export function dibujar({ nombre, grafico: tipo, series }, datos) {
 function ejes(nombre, tipo, grupos) {
   const nombres = [...new Set(grupos.flatMap(g => [...g.valores.keys()]))];
   return grafico({
-    color: COLORES, legend: { show: grupos.length > 1, top: 0, icon: 'roundRect' }, grid: { left: 8, right: 16, top: grupos.length > 1 ? 36 : 12, bottom: 8, containLabel: true },
+    color: COLORES, legend: { show: grupos.length > 1, type: 'scroll', top: 0, icon: 'roundRect' }, grid: { left: 8, right: 16, top: grupos.length > 1 ? 36 : 12, bottom: 8, containLabel: true },
     tooltip: { ...AYUDA, trigger: 'axis', valueFormatter: cifra }, xAxis: ejeTexto(nombres), yAxis: ejeValor(),
     series: grupos.slice(0, COLORES.length).map(g => ({
       type: tipo === 'BARRAS' ? 'bar' : 'line', name: g.nombre, data: nombres.map(n => g.valores.get(n) ?? null), barMaxWidth: 28, symbolSize: 8, lineStyle: { width: 2 },

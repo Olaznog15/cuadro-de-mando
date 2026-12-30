@@ -127,7 +127,7 @@ public final class Fichas {
             fila.put(c.nombre(), valor == null ? null : switch (c.clase()) {
                 case DECIMAL -> new BigDecimal(valor);
                 case CASILLA -> valor.equals("1");
-                case ENLACE -> Long.valueOf(valor);
+                case ENLACE, FUENTE -> Long.valueOf(valor);
                 case FECHA -> LocalDate.parse(valor);
                 default -> valor;
             });
@@ -221,7 +221,7 @@ public final class Fichas {
     }
 
     private void comprobarPermiso(Ficha ficha) {
-        if (ficha == Ficha.PROGRAMA && !conCodigo) throw sinPermiso();
+        if (ficha.administrada() && !conCodigo) throw sinPermiso();
     }
 
     static ErrorUso valorNoValido(String nombre) {
@@ -249,7 +249,7 @@ public final class Fichas {
                     case DECIMAL -> new BigDecimal(nuevo.toString());
                     case FECHA -> LocalDate.parse(nuevo.toString());
                     case CASILLA -> (Boolean) nuevo;
-                    case ENLACE -> new BigDecimal(nuevo.toString()).longValueExact();
+                    case ENLACE, FUENTE -> new BigDecimal(nuevo.toString()).longValueExact();
                     case ENLACES -> ((List<?>) nuevo).stream().map(n -> new BigDecimal(n.toString()).longValueExact()).toList();
                     default -> nuevo.toString();
                 });
@@ -286,12 +286,26 @@ public final class Fichas {
                 if ("".equals(v.getOrDefault("momento", "")) != "".equals(v.getOrDefault("sobre", "")))
                     throw new ErrorUso("Elige el momento y la clase de ficha, o ninguno de los dos");
             }
+            case PLANTILLA -> comprobar(Lenguaje.JASPER, v, "texto");
+            case FORMULARIO -> {
+                comprobar(Lenguaje.FREEMARKER, v, "pagina");
+                comprobar(Lenguaje.valueOf((String) v.get("lenguaje")), v, "texto");
+            }
+            case CUBO -> comprobar(Lenguaje.MDX, v, "texto");
             case PRONOSTICO -> {
                 for (int i = 1; i <= 3; i++) entre(v, "coeficiente_" + i, -1, 1);
                 new Filtro(Frecuencia.valueOf((String) v.get("frecuencia")), (LocalDate) v.get("desde"), (LocalDate) v.get("hasta"),
                         (Long) v.get("departamento"), (Long) v.get("empleado"));
             }
-            case EMPLEADO, VISION -> { }
+            case EMPLEADO, VISION, ANALISIS -> { }
+        }
+    }
+
+    private void comprobar(Lenguaje lenguaje, Map<String, Object> v, String campo) {
+        try {
+            programas.comprobar(lenguaje, (String) v.get(campo));
+        } catch (ErrorFormula e) {
+            throw new ErrorUso("Hay un error en «" + campo + "». " + e.getMessage());
         }
     }
 
@@ -306,7 +320,7 @@ public final class Fichas {
             throw new ErrorUso("«" + nombre + "» tiene que estar entre " + minimo + " y " + maximo);
     }
 
-    private static ErrorUso noExiste() {
+    static ErrorUso noExiste() {
         return new ErrorUso("Esa ficha ya no existe");
     }
 }

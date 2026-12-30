@@ -18,7 +18,7 @@ final class FiltroSeguridad extends HttpFilter {
     protected void doFilter(HttpServletRequest pet, HttpServletResponse res, FilterChain resto)
             throws IOException, ServletException {
         res.setHeader("Content-Security-Policy",
-                "default-src 'self'; img-src 'self' data:; frame-src https:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+                "default-src 'self'; img-src 'self' data:; frame-src https: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Referrer-Policy", "no-referrer");
         // Sin esta comprobación, otra web podría apuntar su propio nombre a este equipo y leer los datos.

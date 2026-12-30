@@ -102,15 +102,15 @@ class ServidorTest {
     @Test
     void guardaYEntregaArchivos() throws Exception {
         byte[] bytes = {1, 0, -1};
-        assertEquals(200, adjuntar("kpi=1&nombre=plan%20a%C3%B1o.html", bytes));
+        assertEquals(200, adjuntar("ficha=1&nombre=plan%20a%C3%B1o.html", bytes));
         var lista = pedir(ana, "adjuntos").body();
         assertTrue(lista.contains("plan año.html"), lista);
         var respuesta = ana.send(HttpRequest.newBuilder(uri("adjunto?id=1")).build(), HttpResponse.BodyHandlers.ofByteArray());
         org.junit.jupiter.api.Assertions.assertArrayEquals(bytes, respuesta.body());
         assertTrue(respuesta.headers().firstValue("Content-Disposition").orElseThrow().startsWith("attachment"), "un HTML nunca se abre dentro de la aplicación");
         assertEquals("application/octet-stream", respuesta.headers().firstValue("Content-Type").orElseThrow());
-        assertEquals(400, adjuntar("kpi=1&nombre=grande", new byte[20 * 1024 * 1024 + 1]));
-        assertEquals(400, adjuntar("kpi=99&nombre=a", bytes));
+        assertEquals(400, adjuntar("ficha=1&nombre=grande", new byte[20 * 1024 * 1024 + 1]));
+        assertEquals(400, adjuntar("ficha=99&nombre=a", bytes));
     }
 
     @Test
@@ -173,6 +173,7 @@ class ServidorTest {
             assertTrue(textos.containsKey(ficha.name()), ficha.name());
             for (var campo : ficha.campos()) {
                 assertTrue(textos.containsKey("campo_" + campo.nombre()), campo.nombre());
+                if (campo.clase() == cuadro.cuadromando.Campo.Clase.CODIGO && !campo.nombre().equals("texto")) assertTrue(textos.containsKey("etiqueta_" + ficha), ficha.name());
                 for (String opcion : campo.opciones()) assertTrue(opcion.matches("\\d?") || textos.containsKey(opcion), opcion);
             }
         }
@@ -184,7 +185,7 @@ class ServidorTest {
             for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
         for (var valor : cuadro.avisos.Tareas.Avisar.values()) assertTrue(textos.containsKey("avisar_" + valor), valor.name());
         for (var valor : cuadro.avisos.Cartero.Seguridad.values()) assertTrue(textos.containsKey("seguridad_" + valor), valor.name());
-        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "consultas", "csv", "cuadro", "espacios", "estrategia", "estructura",
+        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "codigo", "consultas", "csv", "cuadro", "cubos", "disenos", "ejemplos", "espacios", "estrategia", "estructura",
                 "evaluaciones", "excel", "fichas", "filtro", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
@@ -275,6 +276,29 @@ class ServidorTest {
         assertEquals(200, enviar(ana, "tareas/hacer", Map.of("id", 1)).statusCode());
         assertEquals(200, enviar(ana, "notas", Map.of("fecha", "2026-05-01", "desde", "09:00", "hasta", "10:00", "titulo", "Reunión")).statusCode());
         assertTrue(pedir(ana, "notas?mes=2026-05-01").body().contains("Reunión"));
+    }
+
+    @Test
+    void losDisenosSoloLosCambiaQuienAdministra() throws Exception {
+        var pagina = "<p>${accion} ${datos.nombre} ${usuario}</p>";
+        assertEquals("{\"id\":1}", enviar(ana, "fichas", Map.of("tipo", "FORMULARIO", "valores",
+                Map.of("nombre", "Saludo", "pagina", pagina, "lenguaje", "GROOVY", "texto", "datos.nombre = datos.nombre?.toUpperCase(); 'Hola'", "para_todos", true))).body());
+        assertEquals(200, enviar(ana, "fichas", Map.of("tipo", "FORMULARIO", "valores",
+                Map.of("nombre", "Oculto", "pagina", pagina, "lenguaje", "GROOVY", "texto", "1", "para_todos", false))).statusCode());
+        var mal = enviar(ana, "fichas", Map.of("tipo", "FORMULARIO", "valores", Map.of("nombre", "Mal", "pagina", "<#if", "lenguaje", "GROOVY", "texto", "1")));
+        assertTrue(mal.statusCode() == 400 && mal.body().contains("pagina"), mal.body());
+        assertEquals(200, enviar(ana, "usuarios", Map.of("cuenta", "eva", "nombre", "Eva", "clave", CLAVE, "roles", List.of(2), "departamentos", List.of(), "empleados", List.of())).statusCode());
+        HttpClient eva = navegador();
+        enviar(eva, "entrar", Map.of("cuenta", "eva", "clave", CLAVE));
+        String lista = pedir(eva, "disenos?tipo=FORMULARIO").body();
+        assertTrue(lista.contains("Saludo") && !lista.contains("Oculto"), lista);
+        var hecho = Json.leerObjeto(enviar(eva, "formularios/hacer", Map.of("id", 1, "accion", "enviar", "datos", Map.of("nombre", "<b>"))).body());
+        assertEquals(Map.of("html", "<p>enviar &lt;B&gt; eva</p>", "mensaje", "Hola"), hecho);
+        assertEquals(400, enviar(eva, "formularios/hacer", Map.of("id", 2, "accion", "", "datos", Map.of())).statusCode());
+        assertEquals(400, pedir(eva, "disenos?tipo=KPI").statusCode());
+        assertEquals(400, pedir(eva, "adjuntos?tipo=PLANTILLA").statusCode());
+        assertTrue(enviar(eva, "fichas", Map.of("tipo", "FORMULARIO", "valores", Map.of())).statusCode() >= 400);
+        assertTrue(!pedir(eva, "fichas?tipo=PLANTILLA").body().contains("filas"));
     }
 
     @Test

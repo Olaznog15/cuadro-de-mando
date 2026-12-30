@@ -1,3 +1,10 @@
+/** Como pedir, pero lo que llega es un archivo. */
+export async function pedirArchivo(ruta) {
+  const respuesta = await fetch('api/' + ruta);
+  if (respuesta.ok) return respuesta.blob();
+  throw Object.assign(new Error((await respuesta.json()).error), { codigo: respuesta.status });
+}
+
 /** Pide datos a la aplicación. Un archivo se envía tal cual. Si algo va mal, lanza un Error con el mensaje para la persona. */
 export async function pedir(ruta, datos) {
   let respuesta;

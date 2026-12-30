@@ -12,7 +12,8 @@ final class Paginas extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Map<String, String> TIPOS = Map.of(
             "html", "text/html; charset=utf-8", "css", "text/css; charset=utf-8",
-            "js", "text/javascript; charset=utf-8", "json", "application/json", "svg", "image/svg+xml");
+            "js", "text/javascript; charset=utf-8", "json", "application/json", "svg", "image/svg+xml",
+            "woff2", "font/woff2");
 
     @Override
     protected void doGet(HttpServletRequest pet, HttpServletResponse res) throws IOException {

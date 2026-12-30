@@ -1,9 +1,13 @@
 import { accion, avisar, conPestanas, elegir, eliminar, formulario, intentar, nada, pedir, puede, t, tabla, texto } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
+import { verCubos } from './cubos.js';
+import { verFormularios, verPlantillas } from './disenos.js';
 import { dibujar, tablaDatos } from './graficoConsulta.js';
 import { salidas } from './resultado.js';
 
-export const verConsultas = conPestanas('consultas', { guardadas: verGuardadas, fuentes: ['ADMINISTRAR', verFuentes] });
+export const verConsultas = conPestanas('consultas', {
+  guardadas: verGuardadas, plantillas: verPlantillas, formularios: verFormularios, cubos: verCubos, fuentes: ['ADMINISTRAR', verFuentes],
+});
 
 async function verGuardadas(contenido) {
   const { consultas, graficos } = await pedir('consultas');
