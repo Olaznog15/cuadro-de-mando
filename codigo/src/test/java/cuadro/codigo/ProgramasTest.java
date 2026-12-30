@@ -124,9 +124,9 @@ class ProgramasTest {
     void unaTareaHaceUnProgramaYEnviaLoQueDevuelve() {
         long programa = fichas.guardar(Ficha.PROGRAMA, null, "", codigo("GROOVY", "conexion.createStatement().executeUpdate(\"UPDATE vision SET nombre = 'Hecho'\"); println 'Hay ' + 1; '<fin>'"));
         Correo correo = new Correo(base, null, Clock.systemUTC());
-        Tareas tareas = new Tareas(base, null, null, correo, proceso, Clock.systemUTC(), () -> Textos.ESPANOL);
+        Tareas tareas = new Tareas(base, null, null, correo, proceso, null, Clock.systemUTC(), () -> Textos.ESPANOL);
         tareas.guardar(new Tarea(null, "Limpiar", Tipo.PROGRAMA, true, new Cuando(null, 8, 0), Avisar.NUNCA, "",
-                new Aviso("ana@example.org", Frecuencia.ANUAL, null, null, null, null, null, null), programa, null));
+                new Aviso("ana@example.org", Frecuencia.ANUAL, null, null, null, null, null, null), programa, null, null));
         assertEquals("", tareas.hacer(tareas.listar().getLast().id()).error());
         assertEquals("Hecho", base.consultar("SELECT nombre FROM vision", r -> r.getString(1)).getFirst());
         assertEquals(List.of("Limpiar"), correo.listar().stream().map(e -> e.asunto()).toList());

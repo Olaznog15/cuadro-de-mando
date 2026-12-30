@@ -66,6 +66,7 @@ final class ApiAvisos {
                 Map.entry("GET /correo", new Ruta(Permiso.ADMINISTRAR, this::leerCorreo)),
                 Map.entry("POST /correo", new Ruta(Permiso.ADMINISTRAR, this::guardarCorreo)),
                 Map.entry("POST /correo/probar", new Ruta(Permiso.ADMINISTRAR, p -> hecho(() -> correo.probar(p.datos().texto("para"), ajustes.textos())))),
+                Map.entry("POST /correo/enviar", new Ruta(Permiso.ADMINISTRAR, this::enviar)),
                 Map.entry("POST /correo/reintentar", new Ruta(Permiso.ADMINISTRAR, p -> hecho(() -> correo.reintentar(p.datos().id("id"))))),
                 Map.entry("POST /correo/borrar", new Ruta(Permiso.ADMINISTRAR, p -> hecho(() -> correo.borrar(p.datos().id("id"))))));
     }
@@ -88,7 +89,7 @@ final class ApiAvisos {
         Tarea t = new Tarea(d.idOpcional("id"), d.textoLibre("nombre", NOMBRE_MAXIMO), d.opcion("tipo", Tipo.class), d.si("activa"),
                 new Cuando(entre(d, "dia", 1, 7), entre(d, "hora", 0, 23), entre(d, "minuto", 0, 59)), d.opcion("avisar", Avisar.class), d.textoLibre("contacto", DIRECCIONES_MAXIMO),
                 new Aviso(d.textoLibre("para", DIRECCIONES_MAXIMO), d.opcion("frecuencia", Frecuencia.class), d.idOpcional("departamento"), d.idOpcional("empleado"),
-                        d.idOpcional("vision"), d.opcionOpcional("nivel", Nivel.class), d.numeroOpcional("minimo"), d.numeroOpcional("maximo")), d.idOpcional("programa"), null);
+                        d.idOpcional("vision"), d.opcionOpcional("nivel", Nivel.class), d.numeroOpcional("minimo"), d.numeroOpcional("maximo")), d.idOpcional("programa"), d.idOpcional("transferencia"), null);
         return cambiar(p, "GUARDAR_TAREA", t.nombre(), () -> tareas.guardar(t));
     }
 
@@ -112,6 +113,12 @@ final class ApiAvisos {
         Servidor s = new Servidor(d.si("activo"), d.textoLibre("servidor", 200), d.entero("puerto"), d.opcion("seguridad", Seguridad.class),
                 d.textoLibre("usuario", 200), clave, d.textoLibre("remitente", 200));
         return cambiar(p, "EDITAR_CORREO", s.servidor(), () -> correo.guardarServidor(s));
+    }
+
+    /** Para otros programas. El texto no se interpreta como HTML. */
+    private Object enviar(Peticion p) {
+        Datos d = p.datos();
+        return cambiar(p, "ENVIAR_CORREO", d.texto("para"), () -> correo.encolarTexto(d.texto("para"), d.texto("asunto"), d.texto("texto")));
     }
 
     private Object cambiar(Peticion p, String accion, Object detalle, Runnable cambio) {

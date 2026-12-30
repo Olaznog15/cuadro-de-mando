@@ -28,11 +28,14 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Cuentas y roles, que pueden limitar los departamentos y empleados que se consultan
 - Proyectos PDCA y evaluación 360, con aprobación por pasos según un proceso BPMN que se puede cambiar
 - Tareas programadas, correo, agenda de notas y anuncios
+- Uso desde otros programas, por una API web o por SOAP, con una clave para cada uno
+- Entrada con las cuentas de la empresa, en LDAP o Active Directory
+- Transferencias de archivos con servidores SFTP, FTPS y FTP, a mano o a una hora
+- Registro de quién ha entrado y qué ha cambiado
 - Español, inglés y alemán en la interfaz, los avisos y los correos
 
 ## Qué falta
 
-- Integraciones
 - El resto de idiomas de bamboobsc y los instaladores
 
 ## Ponerlo en marcha
@@ -54,6 +57,7 @@ Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta.
 | `nucleo` | Cálculo, base de datos SQLite, cuentas, proyectos y avisos. No sabe nada de la web |
 | `procesos` | Motor de procesos Flowable, con su propia base de datos H2 |
 | `correo` | Envío por SMTP |
+| `archivos` | Conexión con servidores SFTP, FTPS y FTP |
 | `codigo` | Código en Groovy, BeanShell, Python y R, informes en PDF, formularios y cubos, en un proceso aparte |
 | `aplicacion` | Servidor Tomcat, API y páginas, escritas en HTML, CSS y JavaScript sin compilar |
 
@@ -99,6 +103,20 @@ Los crea quien administra, en Consultas, y puede ofrecerlos a todas las cuentas.
   `api/plantillas/pdf?id=1&NOMBRE=valor`.
 - **Formularios:** una página en HTML con marcas de FreeMarker y un programa que se hace al abrirla y con cada botón.
 - **Cubos:** un esquema de Mondrian 3 sobre estos datos o los de otra base.
+
+## Otros programas, cuentas de la empresa y archivos
+
+- **Otros programas:** en Automatización se crea una clave por programa, que actúa con los permisos de una cuenta. Va en la
+  cabecera `Authorization: Bearer CLAVE`, o como contraseña en la autenticación básica. Sirve para todas las direcciones de
+  `api/`, menos para cambiar contraseñas o crear otras claves. Para SOAP, la descripción está en `soap?wsdl`. Solo se atiende a
+  programas de este mismo equipo.
+- **Cuentas de la empresa:** usa `ldaps://`; con `ldap://` las contraseñas viajan sin cifrar. Siempre queda al menos una cuenta de
+  administración con contraseña propia, por si el directorio falla.
+- **Archivos:** los que llegan se dejan en la subcarpeta `archivos` de la carpeta de datos, si no se indica otra. Un programa los
+  recibe en `archivos`, una lista con `nombre` y `ruta` y, si se pide, `texto` y `filas`. La primera vez que se conecta con un
+  servidor SFTP se apunta su huella, y después no se conecta si cambia.
+
+Estas contraseñas se guardan sin cifrar en la carpeta de datos, igual que la del correo.
 
 ## Fórmulas simples
 

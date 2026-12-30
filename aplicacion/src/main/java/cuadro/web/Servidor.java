@@ -1,5 +1,7 @@
 package cuadro.web;
 
+import cuadro.archivos.Transferencias;
+import cuadro.archivos.remoto.ConectorRemoto;
 import cuadro.avisos.Agenda;
 import cuadro.avisos.Correo;
 import cuadro.avisos.Tareas;
@@ -18,6 +20,7 @@ import cuadro.procesos.Aprobaciones;
 import cuadro.procesos.Motor;
 import cuadro.programas.Interprete;
 import cuadro.programas.Programas;
+import cuadro.seguridad.Llaves;
 import cuadro.seguridad.Usuarios;
 import cuadro.smtp.CarteroSmtp;
 import jakarta.servlet.SessionTrackingMode;
@@ -87,16 +90,21 @@ public final class Servidor implements AutoCloseable {
             Historico historico = new Historico(base, cuadro);
             Usuarios usuarios = new Usuarios(base, reloj);
             Registro registro = new Registro(base, reloj);
+            Llaves llaves = new Llaves(base, usuarios, reloj);
             Correo correo = new Correo(base, new CarteroSmtp(), reloj);
             Ajustes ajustes = new Ajustes(base);
-            Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, local, ajustes::textos);
+            Transferencias transferencias = new Transferencias(base, new ConectorRemoto(), tareasConCodigo, datos.resolve("archivos"), local);
+            Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, transferencias, local, ajustes::textos);
             Agenda agenda = new Agenda(base, correo);
-            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, consultas, new Fichas(base, programas), cuadro, historico, registro, List.of(
+            Api api = new Api(base, usuarios, llaves, consultas, new Fichas(base, programas), cuadro, historico, registro, List.of(
                     new ApiProgramas(programas, registro).rutas(),
                     new ApiDisenos(new Disenos(base, consultas, documentos), registro).rutas(),
+                    new ApiConexiones(usuarios, llaves, transferencias, registro).rutas(),
                     new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
                     new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas(),
-                    new ApiConsultas(consultas, new Espacios(base), registro).rutas()))).addMapping("/api/*");
+                    new ApiConsultas(consultas, new Espacios(base), registro).rutas()));
+            Tomcat.addServlet(contexto, "api", api).addMapping("/api/*");
+            Tomcat.addServlet(contexto, "soap", new Soap(api)).addMapping("/soap");
             Tomcat.addServlet(contexto, "paginas", new Paginas()).addMapping("/");
             tomcat.start();
             if (tomcat.getConnector().getLocalPort() < 0)

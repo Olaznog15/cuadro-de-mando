@@ -1,6 +1,7 @@
 package cuadro.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cuadro.util.Json;
@@ -185,7 +186,14 @@ class ServidorTest {
             for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
         for (var valor : cuadro.avisos.Tareas.Avisar.values()) assertTrue(textos.containsKey("avisar_" + valor), valor.name());
         for (var valor : cuadro.avisos.Cartero.Seguridad.values()) assertTrue(textos.containsKey("seguridad_" + valor), valor.name());
-        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "codigo", "consultas", "csv", "cuadro", "cubos", "disenos", "ejemplos", "espacios", "estrategia", "estructura",
+        var acciones = java.util.regex.Pattern.compile("(?:anotar|cambiar)\\([^\"]*\"([A-Z_]+[A-Z])\"");
+        try (var fuentes = java.nio.file.Files.list(Path.of("src/main/java/cuadro/web"))) {
+            for (Path fuente : fuentes.toList()) {
+                var usadas = acciones.matcher(java.nio.file.Files.readString(fuente));
+                while (usadas.find()) assertTrue(textos.containsKey("hecho_" + usadas.group(1)), usadas.group(1));
+            }
+        }
+        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "codigo", "conexiones", "consultas", "csv", "cuadro", "cubos", "disenos", "ejemplos", "espacios", "estrategia", "estructura",
                 "evaluaciones", "excel", "fichas", "filtro", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
@@ -210,7 +218,7 @@ class ServidorTest {
         var error = java.util.regex.Pattern.compile("(?:ErrorUso|ErrorFormula|[^.]\\berror)\\(\\s*(\".*?)\\);", java.util.regex.Pattern.DOTALL);
         var trozo = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"|([^\"]+)");
         List<String> mensajes = new java.util.ArrayList<>();
-        for (String modulo : new String[] {"nucleo", "procesos", "correo", "aplicacion"}) {
+        for (String modulo : new String[] {"nucleo", "procesos", "correo", "archivos", "aplicacion"}) {
             try (var archivos = java.nio.file.Files.walk(Path.of("..", modulo, "src", "main", "java"))) {
                 for (Path archivo : archivos.filter(a -> a.toString().endsWith(".java")).toList()) {
                     var m = error.matcher(java.nio.file.Files.readString(archivo));
@@ -270,12 +278,42 @@ class ServidorTest {
     void laClaveDelCorreoNoSale() throws Exception {
         assertEquals(200, enviar(ana, "correo", Map.of("activo", false, "servidor", "smtp.example.org", "puerto", "587", "seguridad", "STARTTLS",
                 "usuario", "ana", "clave", "secreto-del-correo", "remitente", "ana@example.org")).statusCode());
+        enviar(ana, "fichas", Map.of("tipo", "SERVIDOR_ARCHIVOS", "valores", Map.of("nombre", "Central", "tipo", "SFTP", "servidor", "archivos.example.org", "clave", "secreto-del-ftp")));
+        assertTrue(!pedir(ana, "fichas?tipo=SERVIDOR_ARCHIVOS").body().contains("secreto-del-ftp"));
         String correo = pedir(ana, "correo").body();
         assertTrue(correo.contains("\"conClave\":true") && !correo.contains("secreto-del-correo"), correo);
         assertEquals(400, enviar(ana, "tareas", Map.of("nombre", "x", "tipo", "HISTORICO", "activa", true, "hora", 25, "avisar", "NUNCA", "frecuencia", "ANUAL")).statusCode());
         assertEquals(200, enviar(ana, "tareas/hacer", Map.of("id", 1)).statusCode());
         assertEquals(200, enviar(ana, "notas", Map.of("fecha", "2026-05-01", "desde", "09:00", "hasta", "10:00", "titulo", "Reunión")).statusCode());
         assertTrue(pedir(ana, "notas?mes=2026-05-01").body().contains("Reunión"));
+    }
+
+    @Test
+    void otrosProgramasEntranConSuLlave() throws Exception {
+        String clave = (String) Json.leerObjeto(enviar(ana, "llaves", Map.of("nombre", "Almacén", "usuario", 1)).body()).get("clave");
+        assertFalse(pedir(ana, "llaves").body().contains(clave));
+        assertEquals(200, conLlave("api/" + INFORME, "Bearer " + clave, null).statusCode());
+        assertEquals(401, conLlave("api/" + INFORME, "Bearer otra", null).statusCode());
+        String medicion = Json.escribir(Map.of("kpi", 1, "frecuencia", "MES", "fecha", "2026-03-15", "objetivo", 100, "real", 72));
+        assertEquals(200, conLlave("api/mediciones", "Bearer " + clave, medicion).statusCode());
+        assertEquals(403, conLlave("api/llaves", "Bearer " + clave, "{}").statusCode(), "una llave no puede crear otras");
+        String basica = "Basic " + java.util.Base64.getEncoder().encodeToString(("programa:" + clave).getBytes(StandardCharsets.UTF_8));
+        String pide = "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Header/><s:Body>%s</s:Body></s:Envelope>";
+        var informe = conLlave("soap", basica, pide.formatted("<informe xmlns=\"urn:cuadro-de-mando\"><vision>1</vision><frecuencia>ANUAL</frecuencia><desde>2014-01-01</desde><hasta>2021-12-31</hasta></informe>"));
+        assertTrue(informe.statusCode() == 200 && informe.body().contains("<valor>73.02"), informe.body());
+        assertEquals(200, conLlave("soap", basica, pide.formatted("<hacerTarea><id>1</id></hacerTarea>")).statusCode());
+        var mal = conLlave("soap", basica, pide.formatted("<informe/>"));
+        assertTrue(mal.statusCode() == 500 && mal.body().contains("<faultstring>"), mal.body());
+        assertEquals(401, conLlave("soap", "Basic eA==", pide.formatted("<opciones/>")).statusCode());
+        assertTrue(conLlave("soap", basica, "<!DOCTYPE a [<!ENTITY b SYSTEM \"file:///etc/hostname\">]><a>&b;</a>").body().contains("no es XML"));
+        assertTrue(conLlave("soap?wsdl", basica, null).body().contains("operation name=\"medir\""));
+        assertTrue(pedir(ana, "registro?buscar=almac").body().contains("CREAR_LLAVE"));
+    }
+
+    private HttpResponse<String> conLlave(String ruta, String autorizacion, String cuerpo) throws Exception {
+        var pet = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + servidor.puerto() + "/" + ruta)).header("Authorization", autorizacion);
+        if (cuerpo != null) pet.POST(HttpRequest.BodyPublishers.ofString(cuerpo));
+        return navegador().send(pet.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

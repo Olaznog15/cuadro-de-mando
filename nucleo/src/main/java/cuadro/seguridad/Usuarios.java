@@ -9,18 +9,23 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 /** Cuentas, roles e inicio de sesión. */
 public final class Usuarios {
-    /** @param sesion cambia al modificar la clave o desactivar la cuenta, y cierra las sesiones abiertas */
+    /**
+     * @param sesion cambia al modificar la clave o desactivar la cuenta, y cierra las sesiones abiertas
+     * @param directorio si su contraseña es la del directorio de la empresa
+     */
     public record Usuario(long id, String cuenta, String nombre, boolean activo, int sesion, Set<Permiso> permisos,
-            List<Long> roles, Long empleado) {}
+            List<Long> roles, Long empleado, boolean directorio) {}
 
     /** @param departamentos junto con empleados, lo único que puede consultar; si los dos están vacíos, no hay límite */
     public record Rol(long id, String nombre, Set<Permiso> permisos, List<Long> departamentos, List<Long> empleados) {}
 
     public static final long ROL_ADMINISTRACION = 1;
+    private static final String CUENTA = "[\\p{L}\\p{N}._@-]{2,50}";
     private static final int CLAVE_MINIMA = 10;
     private static final int CLAVE_MAXIMA = 200;
     private static final int FALLOS_MAXIMOS = 5;
@@ -30,10 +35,17 @@ public final class Usuarios {
 
     private final Base base;
     private final Clock reloj;
+    private final Directorio directorio;
 
     public Usuarios(Base base, Clock reloj) {
         this.base = base;
         this.reloj = reloj;
+        this.directorio = new Directorio(base);
+    }
+
+    /** El de la empresa, por si no se quieren contraseñas propias de la aplicación. */
+    public Directorio directorio() {
+        return directorio;
     }
 
     public boolean hayUsuarios() {
@@ -49,7 +61,7 @@ public final class Usuarios {
     }
 
     public Usuario crear(String cuenta, String nombre, String clave, Collection<Long> roles) {
-        if (!cuenta.matches("[\\p{L}\\p{N}._@-]{2,50}"))
+        if (!cuenta.matches(CUENTA))
             throw new ErrorUso("La cuenta necesita entre 2 y 50 letras o números, sin espacios");
         if (nombre.isBlank()) throw new ErrorUso("Falta el nombre");
         validarClave(clave);
@@ -66,34 +78,67 @@ public final class Usuarios {
 
     /** @return vacío si la cuenta o la clave no son correctas, o si la cuenta está bloqueada */
     public Optional<Usuario> entrar(String cuenta, String clave) {
-        record Acceso(long id, String clave, boolean activo, long bloqueadoHasta) {}
-        var acceso = base.consultar("SELECT id, clave, activo, bloqueado_hasta FROM usuario WHERE cuenta = ?",
-                r -> new Acceso(r.getLong(1), r.getString(2), r.getBoolean(3), r.getLong(4)), cuenta)
+        record Acceso(long id, String clave, boolean activo, long bloqueadoHasta, boolean directorio) {}
+        var acceso = base.consultar("SELECT id, clave, activo, bloqueado_hasta, directorio FROM usuario WHERE cuenta = ?",
+                r -> new Acceso(r.getLong(1), r.getString(2), r.getBoolean(3), r.getLong(4), r.getBoolean(5)), cuenta)
                 .stream().findFirst();
+        long ahora = reloj.instant().getEpochSecond();
+        boolean permitida = acceso.isEmpty() || acceso.get().activo() && acceso.get().bloqueadoHasta() <= ahora;
+        Optional<Directorio.Conexion> empresa = directorio.conexion().filter(Directorio.Conexion::activo);
+        if (permitida && empresa.isPresent() && cuenta.matches(CUENTA) && clave.length() <= CLAVE_MAXIMA
+                && acceso.map(Acceso::directorio).orElse(empresa.get().rol() != null)) {
+            Optional<String> nombre = directorio.entrar(empresa.get(), cuenta, clave);
+            if (acceso.isEmpty()) return nombre.map(n -> crearDelDirectorio(cuenta, n, empresa.get().rol()));
+            return anotarIntento(acceso.get().id(), nombre.isPresent(), ahora);
+        }
         boolean correcta = clave.length() <= CLAVE_MAXIMA
                 && Claves.coincide(clave, acceso.map(Acceso::clave).orElse(CLAVE_FALSA));
-        if (acceso.isEmpty()) return Optional.empty();
-        Acceso a = acceso.get();
-        long ahora = reloj.instant().getEpochSecond();
-        if (!a.activo() || a.bloqueadoHasta() > ahora) return Optional.empty();
-        if (!correcta) {
-            base.ejecutar("""
-                    UPDATE usuario SET
-                      bloqueado_hasta = CASE WHEN fallos + 1 >= ? THEN ? ELSE 0 END,
-                      fallos = CASE WHEN fallos + 1 >= ? THEN 0 ELSE fallos + 1 END
-                    WHERE id = ?""", FALLOS_MAXIMOS, ahora + SEGUNDOS_BLOQUEO, FALLOS_MAXIMOS, a.id());
-            return Optional.empty();
+        if (acceso.isEmpty() || !permitida) return Optional.empty();
+        return anotarIntento(acceso.get().id(), correcta && !acceso.get().directorio(), ahora);
+    }
+
+    private Optional<Usuario> anotarIntento(long id, boolean correcto, long ahora) {
+        if (correcto) {
+            base.ejecutar("UPDATE usuario SET fallos = 0, bloqueado_hasta = 0 WHERE id = ?", id);
+            return buscar(id);
         }
-        base.ejecutar("UPDATE usuario SET fallos = 0, bloqueado_hasta = 0 WHERE id = ?", a.id());
-        return buscar(a.id());
+        base.ejecutar("""
+                UPDATE usuario SET
+                  bloqueado_hasta = CASE WHEN fallos + 1 >= ? THEN ? ELSE 0 END,
+                  fallos = CASE WHEN fallos + 1 >= ? THEN 0 ELSE fallos + 1 END
+                WHERE id = ?""", FALLOS_MAXIMOS, ahora + SEGUNDOS_BLOQUEO, FALLOS_MAXIMOS, id);
+        return Optional.empty();
+    }
+
+    /** Su contraseña de aquí es al azar y no la sabe nadie; la que cuenta es la del directorio. */
+    private Usuario crearDelDirectorio(String cuenta, String nombre, long rol) {
+        return base.transaccion(() -> {
+            long id = crear(cuenta, nombre, UUID.randomUUID().toString(), List.of(rol)).id();
+            base.ejecutar("UPDATE usuario SET directorio = 1 WHERE id = ?", id);
+            return buscar(id).orElseThrow();
+        });
+    }
+
+    /** Prueba la conexión guardada, aunque no esté activa. @return el nombre de la persona */
+    public String probarDirectorio(String cuenta, String clave) {
+        Directorio.Conexion c = directorio.conexion().orElseThrow(() -> new ErrorUso("Guarda antes los datos del directorio"));
+        if (!cuenta.matches(CUENTA)) throw new ErrorUso("La cuenta necesita entre 2 y 50 letras o números, sin espacios");
+        return directorio.entrar(c, cuenta, clave).orElseThrow(() -> new ErrorUso("El directorio responde, pero esa cuenta o esa contraseña no son correctas"));
     }
 
     public void cambiarClave(long id, String actual, String nueva) {
+        if (buscar(id).orElseThrow().directorio()) throw new ErrorUso("Tu contraseña es la de la empresa y no se cambia aquí");
         String guardada = base.consultar("SELECT clave FROM usuario WHERE id = ?", r -> r.getString(1), id).getFirst();
         if (actual.length() > CLAVE_MAXIMA || !Claves.coincide(actual, guardada))
             throw new ErrorUso("La contraseña actual no es correcta");
         validarClave(nueva);
         base.ejecutar("UPDATE usuario SET clave = ?, sesion = sesion + 1 WHERE id = ?", Claves.proteger(nueva), id);
+    }
+
+    /** La pone quien administra, por ejemplo porque se ha olvidado. */
+    public void ponerClave(long id, String nueva) {
+        validarClave(nueva);
+        base.ejecutar("UPDATE usuario SET clave = ?, sesion = sesion + 1, fallos = 0, bloqueado_hasta = 0 WHERE id = ?", Claves.proteger(nueva), id);
     }
 
     public void activar(long id, boolean activo) {
@@ -105,11 +150,14 @@ public final class Usuarios {
         });
     }
 
-    /** @param empleado ficha de esa persona, o null */
-    public void editar(long id, String nombre, Collection<Long> roles, Long empleado) {
+    /**
+     * @param empleado ficha de esa persona, o null
+     * @param directorio si entra con la contraseña de la empresa
+     */
+    public void editar(long id, String nombre, Collection<Long> roles, Long empleado, boolean directorio) {
         if (nombre.isBlank()) throw new ErrorUso("Falta el nombre");
         base.transaccion(() -> {
-            if (base.ejecutar("UPDATE usuario SET nombre = ? WHERE id = ?", nombre.strip(), id) == 0) throw new ErrorUso("No existe ese usuario");
+            if (base.ejecutar("UPDATE usuario SET nombre = ?, directorio = ? WHERE id = ?", nombre.strip(), directorio ? 1 : 0, id) == 0) throw new ErrorUso("No existe ese usuario");
             base.ejecutar("DELETE FROM usuario_rol WHERE usuario = ?", id);
             ponerRoles(id, roles);
             comprobarAdministracion();
@@ -183,13 +231,13 @@ public final class Usuarios {
     private List<Usuario> leer(String condicion, Object... valores) {
         return base.consultar("""
                 SELECT u.id, u.cuenta, u.nombre, u.activo, u.sesion, group_concat(DISTINCT p.permiso),
-                  group_concat(DISTINCT r.rol), (SELECT id FROM empleado WHERE usuario = u.id)
+                  group_concat(DISTINCT r.rol), (SELECT id FROM empleado WHERE usuario = u.id), u.directorio
                 FROM usuario u
                 LEFT JOIN usuario_rol r ON r.usuario = u.id
                 LEFT JOIN rol_permiso p ON p.rol = r.rol
                 %s GROUP BY u.id ORDER BY u.cuenta""".formatted(condicion),
                 r -> new Usuario(r.getLong(1), r.getString(2), r.getString(3), r.getBoolean(4), r.getInt(5),
-                        permisos(r.getString(6)), ids(r.getString(7)), r.getString(8) == null ? null : r.getLong(8)), valores);
+                        permisos(r.getString(6)), ids(r.getString(7)), r.getString(8) == null ? null : r.getLong(8), r.getBoolean(9)), valores);
     }
 
     private void ponerRoles(long usuario, Collection<Long> roles) {
@@ -208,6 +256,8 @@ public final class Usuarios {
     private void comprobarAdministracion() {
         if (listar().stream().noneMatch(u -> u.activo() && u.permisos().contains(Permiso.ADMINISTRAR)))
             throw new ErrorUso("Tiene que quedar al menos una cuenta activa que pueda administrar");
+        if (listar().stream().noneMatch(u -> u.activo() && !u.directorio() && u.permisos().contains(Permiso.ADMINISTRAR)))
+            throw new ErrorUso("Tiene que quedar al menos una cuenta de administración con contraseña propia, por si falla el directorio");
     }
 
     private static List<Long> ids(String lista) {

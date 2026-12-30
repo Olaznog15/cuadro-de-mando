@@ -1,5 +1,6 @@
 package cuadro.cuadromando;
 
+import cuadro.archivos.Transferencias;
 import cuadro.calculo.ErrorFormula;
 import cuadro.calculo.Frecuencia;
 import cuadro.cuadromando.Campo.Clase;
@@ -81,6 +82,7 @@ public final class Fichas {
             Map<String, Object> columnas = new LinkedHashMap<>();
             for (Campo c : ficha.campos()) if (c.clase() != Clase.ENLACES) columnas.put(c.nombre(), columna(c, valores));
             comprobar(ficha, valores);
+            if (id != null) ficha.campos().stream().filter(c -> c.clase() == Clase.CLAVE).map(Campo::nombre).forEach(n -> columnas.remove(n, ""));
             if (!codigo.isBlank()) columnas.put("codigo", codigoLibre(ficha, id, codigo.strip()));
             Object padreAnterior = id == null ? null : padre(ficha, id);
             boolean nuevaEnElGrupo = ficha.padre() != null && !columnas.get(ficha.padre()).equals(padreAnterior);
@@ -129,6 +131,7 @@ public final class Fichas {
                 case CASILLA -> valor.equals("1");
                 case ENLACE, FUENTE -> Long.valueOf(valor);
                 case FECHA -> LocalDate.parse(valor);
+                case CLAVE -> "";
                 default -> valor;
             });
         }
@@ -141,7 +144,7 @@ public final class Fichas {
         if ((valor == null || valor.equals("")) && c.obligatorio()) throw new ErrorUso("Falta «" + c.nombre() + "»");
         return switch (c.clase()) {
             case CASILLA -> Boolean.TRUE.equals(valor) ? 1 : 0;
-            case TEXTO, PARRAFO, CODIGO -> valor == null ? "" : valor;
+            case TEXTO, PARRAFO, CODIGO, CLAVE -> valor == null ? "" : valor;
             case OPCION -> {
                 Object elegida = valor == null ? "" : valor;
                 if (!c.opciones().contains(elegida)) throw new ErrorUso("Opción no válida en «" + c.nombre() + "»");
@@ -297,6 +300,8 @@ public final class Fichas {
                 new Filtro(Frecuencia.valueOf((String) v.get("frecuencia")), (LocalDate) v.get("desde"), (LocalDate) v.get("hasta"),
                         (Long) v.get("departamento"), (Long) v.get("empleado"));
             }
+            case SERVIDOR_ARCHIVOS -> entre(v, "puerto", 1, 65_535);
+            case TRANSFERENCIA -> Transferencias.comprobar(v);
             case EMPLEADO, VISION, ANALISIS -> { }
         }
     }

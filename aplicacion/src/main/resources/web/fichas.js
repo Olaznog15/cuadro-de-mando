@@ -15,6 +15,9 @@ const PARTES = {
     parte_calculo: ['formula', 'tendencia', 'agregacion', 'agregacion_propia'], parte_valores: ['maximo', 'objetivo', 'minimo', 'criterio', 'comparar_con', 'margen'],
     parte_quien: ['departamento', 'por_departamento', 'empleado', 'por_empleado', 'activo'],
   },
+  TRANSFERENCIA: {
+    parte_archivos: ['nombres', 'programa_nombres', 'carpeta', 'carpeta_local'], parte_programa: ['programa', 'leer', 'codificacion', 'saltar', 'corte', 'separador', 'partes'],
+  },
 };
 function repartir(tipo, campos) {
   const partes = PARTES[tipo] ?? {};
@@ -37,6 +40,8 @@ function control(c, valor, enlaces, tipo) {
       return campo(nombre, { ...base, type: 'date', value: valor });
     case 'CASILLA':
       return casilla(nombre, { name: c.nombre, checked: Boolean(valor) });
+    case 'CLAVE':
+      return campo(nombre, { ...base, type: 'password', autocomplete: 'new-password', placeholder: t('clave_conservar') });
     case 'OPCION':
       return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o || 'ninguno')]), valor ?? '');
     case 'ENLACE':
@@ -123,12 +128,13 @@ async function verAdjuntos(tipo, ficha) {
   return seccion;
 }
 
-/** Lista de fichas con botones para crear y editar. */
-export async function tabla(tipo, titulo, columnas, volver) {
+/** Lista de fichas con botones para crear y editar. «mas» puede añadir otro a cada una. */
+export async function tabla(tipo, titulo, columnas, volver, mas = () => null) {
   const { filas, campos, enlaces } = await pedir('fichas?tipo=' + tipo);
   const mostrar = (fila, nombre) => {
     const c = campos.find(x => x.nombre === nombre);
     if (c?.clase === 'OPCION' && fila[nombre]) return t(fila[nombre]);
+    if (c?.clase === 'ENLACE' && fila[nombre]) return enlaces[c.destino].find(o => o.id === fila[nombre]).nombre;
     if (c?.clase !== 'ENLACES') return fila[nombre] ?? '';
     return fila[nombre].map(id => enlaces[c.destino].find(o => o.id === id).nombre).join(', ');
   };
@@ -138,7 +144,7 @@ export async function tabla(tipo, titulo, columnas, volver) {
     filas.length ? el('div', { class: 'tabla' }, el('table', {},
       el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t('campo_' + c))), el('th', {}))),
       el('tbody', {}, filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
-        el('td', {}, boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
+        el('td', {}, mas(f), ' ', boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
       :
       nada('vacio'));
 }

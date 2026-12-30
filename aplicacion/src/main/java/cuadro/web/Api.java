@@ -12,6 +12,7 @@ import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
 import cuadro.programas.Programas;
+import cuadro.seguridad.Llaves;
 import cuadro.seguridad.Permiso;
 import cuadro.seguridad.Usuarios;
 import cuadro.seguridad.Usuarios.Usuario;
@@ -37,9 +38,9 @@ final class Api extends HttpServlet {
     private static final String USUARIO = "usuario";
     private static final String SESION = "sesion";
 
-    private static final class SinAcceso extends RuntimeException {
+    static final class SinAcceso extends RuntimeException {
         private static final long serialVersionUID = 1L;
-        private final int codigo;
+        final int codigo;
 
         SinAcceso(int codigo) {
             this.codigo = codigo;
@@ -48,14 +49,16 @@ final class Api extends HttpServlet {
 
     private final transient Base base;
     private final transient Usuarios usuarios;
+    private final transient Llaves llaves;
     private final transient CuadroMando cuadro;
     private final transient Registro registro;
     private final transient Map<String, Ruta> rutas;
 
     /** @param partes rutas de otras partes de la aplicación */
-    Api(Base base, Usuarios usuarios, Consultas consultas, Fichas guardadas, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
+    Api(Base base, Usuarios usuarios, Llaves llaves, Consultas consultas, Fichas guardadas, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
         this.base = base;
         this.usuarios = usuarios;
+        this.llaves = llaves;
         this.cuadro = cuadro;
         this.registro = registro;
         ApiFichas fichas = new ApiFichas(base, consultas, guardadas, cuadro, usuarios, registro);
@@ -66,7 +69,7 @@ final class Api extends HttpServlet {
                 Map.entry("POST /configurar", new Ruta(null, this::configurar)),
                 Map.entry("POST /entrar", new Ruta(null, this::entrar)),
                 Map.entry("POST /salir", new Ruta(null, this::salir)),
-                Map.entry("POST /clave", new Ruta(Permiso.VER, this::cambiarClave)),
+                Map.entry("POST /clave", Ruta.enPersona(Permiso.VER, this::cambiarClave)),
                 Map.entry("GET /opciones", new Ruta(Permiso.VER, this::opciones)),
                 Map.entry("GET /informe", new Ruta(Permiso.VER, informes::informe)),
                 Map.entry("POST /tendencias", new Ruta(Permiso.VER, informes::tendencias)),
@@ -105,7 +108,7 @@ final class Api extends HttpServlet {
         int codigo = HttpServletResponse.SC_OK;
         Object respuesta;
         try {
-            respuesta = atender(pet);
+            respuesta = hacer(pet.getMethod() + " " + pet.getPathInfo(), pet, () -> leer(pet));
         } catch (SinAcceso e) {
             codigo = e.codigo;
             respuesta = Map.of("error", codigo == HttpServletResponse.SC_NOT_FOUND ? "No existe" : "Sin permiso");
@@ -127,15 +130,21 @@ final class Api extends HttpServlet {
         res.getOutputStream().write(Json.escribir(respuesta).getBytes(StandardCharsets.UTF_8));
     }
 
-    private Object atender(HttpServletRequest pet) throws IOException {
-        Ruta ruta = rutas.get(pet.getMethod() + " " + pet.getPathInfo());
+    @FunctionalInterface
+    interface Lector {
+        Datos leer() throws IOException;
+    }
+
+    /** @param datos se leen después de comprobar que la cuenta puede hacerlo */
+    Object hacer(String nombre, HttpServletRequest pet, Lector datos) throws IOException {
+        Ruta ruta = rutas.get(nombre);
         if (ruta == null) throw new SinAcceso(HttpServletResponse.SC_NOT_FOUND);
         Usuario usuario = usuarioActual(pet).orElse(null);
         if (ruta.permiso() != null) {
             if (usuario == null) throw new SinAcceso(HttpServletResponse.SC_UNAUTHORIZED);
-            if (!usuario.permisos().contains(ruta.permiso())) throw new SinAcceso(HttpServletResponse.SC_FORBIDDEN);
+            if (!usuario.permisos().contains(ruta.permiso()) || ruta.soloEnPersona() && Llave.de(pet) != null) throw new SinAcceso(HttpServletResponse.SC_FORBIDDEN);
         }
-        Peticion peticion = new Peticion(pet, leer(pet), usuario);
+        Peticion peticion = new Peticion(pet, datos.leer(), usuario);
         if (usuario == null) return ruta.accion().apply(peticion);
         return ScopedValue.where(Programas.USUARIO, usuario.cuenta()).call(() -> ruta.accion().apply(peticion));
     }
@@ -158,6 +167,8 @@ final class Api extends HttpServlet {
 
     /** Se consulta en cada petición: desactivar una cuenta o quitarle permisos tiene efecto inmediato. */
     private Optional<Usuario> usuarioActual(HttpServletRequest pet) {
+        String llave = Llave.de(pet);
+        if (llave != null) return llaves.usuario(llave);
         HttpSession sesion = pet.getSession(false);
         if (sesion == null || !(sesion.getAttribute(USUARIO) instanceof Long id)) return Optional.empty();
         return usuarios.buscar(id).filter(u -> u.activo() && sesion.getAttribute(SESION).equals(u.sesion()));

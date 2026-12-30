@@ -33,5 +33,6 @@ Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/li
 - H2 Database Engine: licencia MPL 2.0 o EPL 1.0. Código fuente en https://github.com/h2database/h2database
 - Angus Mail, Angus Activation, Jakarta Mail y Jakarta Activation: licencia EPL 2.0 o BSD de 3 cláusulas.
   Código fuente en https://github.com/eclipse-ee4j
+- Apache Commons Net: licencia Apache 2.0. JSch (mwiede): licencia BSD de 3 cláusulas, con partes ISC y MIT.
 - SLF4J: licencia MIT.
 - Jython: licencia PSF 2.0. Contiene otras bibliotecas, con sus licencias dentro del propio archivo.

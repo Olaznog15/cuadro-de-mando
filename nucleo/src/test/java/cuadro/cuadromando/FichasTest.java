@@ -42,7 +42,7 @@ class FichasTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Ficha.class, names = {"EMPLEADO", "TENDENCIA", "AGREGACION", "PROGRAMA", "PLANTILLA", "FORMULARIO", "CUBO", "ANALISIS"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Ficha.class, names = {"EMPLEADO", "TENDENCIA", "AGREGACION", "PROGRAMA", "PLANTILLA", "FORMULARIO", "CUBO", "ANALISIS", "SERVIDOR_ARCHIVOS", "TRANSFERENCIA"}, mode = EnumSource.Mode.EXCLUDE)
     void guardarSinCambiosDejaTodoIgual(Ficha ficha) {
         var antes = fichas.listar(ficha);
         assertFalse(antes.isEmpty());

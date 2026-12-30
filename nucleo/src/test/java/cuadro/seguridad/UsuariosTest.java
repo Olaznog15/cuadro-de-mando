@@ -47,6 +47,61 @@ class UsuariosTest {
     }
 
     @Test
+    void entraConLaCuentaDeLaEmpresa() throws Exception {
+        var configuracion = new com.unboundid.ldap.listener.InMemoryDirectoryServerConfig("dc=empresa,dc=es");
+        configuracion.addAdditionalBindCredentials("cn=buscador", "secreta");
+        try (var servidor = new com.unboundid.ldap.listener.InMemoryDirectoryServer(configuracion)) {
+            servidor.startListening();
+            servidor.add("dn: dc=empresa,dc=es", "objectClass: domain", "dc: empresa");
+            servidor.add("dn: ou=gente,dc=empresa,dc=es", "objectClass: organizationalUnit", "ou: gente");
+            servidor.add("dn: uid=eva,ou=gente,dc=empresa,dc=es", "objectClass: inetOrgPerson", "uid: eva", "cn: Eva Ruiz", "sn: Ruiz", "userPassword: clave de eva");
+            String url = "ldap://127.0.0.1:" + servidor.getListenPort();
+            Directorio directorio = usuarios.directorio();
+            directorio.guardar(new Directorio.Conexion(true, url, "cn=buscador", "secreta", "ou=otros,dc=empresa,dc=es\nou=gente,dc=empresa,dc=es", "(uid={0})", "", 3L));
+            assertThrows(ErrorUso.class, () -> usuarios.entrar("eva", "clave de eva"), "una base que no existe se dice");
+            directorio.guardar(new Directorio.Conexion(true, url, "cn=buscador", "", "ou=gente,dc=empresa,dc=es", "(uid={0})", "", 3L));
+            assertTrue(usuarios.entrar("eva", "otra").isEmpty());
+            assertTrue(usuarios.entrar("eva", "").isEmpty(), "muchos servidores aceptan una clave vacía");
+            assertTrue(usuarios.entrar("*", "clave de eva").isEmpty());
+            var eva = usuarios.entrar("eva", "clave de eva").orElseThrow();
+            assertEquals("Eva Ruiz", eva.nombre());
+            assertTrue(eva.directorio() && eva.permisos().equals(Set.of(Permiso.VER)), eva.toString());
+            assertThrows(ErrorUso.class, () -> usuarios.cambiarClave(eva.id(), "clave de eva", CLAVE));
+            assertTrue(usuarios.entrar("ana", CLAVE).isPresent(), "las cuentas propias siguen igual");
+            assertThrows(ErrorUso.class, () -> usuarios.editar(1, "Ana", List.of(1L), null, true), "tiene que quedar quien pueda entrar sin el directorio");
+            directorio.guardar(new Directorio.Conexion(true, url, "", "", "", "", "uid={0},ou=gente,dc=empresa,dc=es", null));
+            assertEquals(eva.id(), usuarios.entrar("eva", "clave de eva").orElseThrow().id());
+            directorio.guardar(new Directorio.Conexion(false, url, "", "", "", "", "uid={0},ou=gente,dc=empresa,dc=es", null));
+            assertTrue(usuarios.entrar("eva", "clave de eva").isEmpty(), "sin el directorio no entra");
+            assertEquals("eva", usuarios.probarDirectorio("eva", "clave de eva"));
+        }
+        assertThrows(ErrorUso.class, () -> usuarios.probarDirectorio("eva", "clave de eva"));
+    }
+
+    @Test
+    void unaLlaveActuaComoSuCuenta() {
+        Llaves llaves = new Llaves(base, usuarios, reloj);
+        long eva = usuarios.crear("eva", "Eva", CLAVE, List.of(3L)).id();
+        String clave = llaves.crear("Almacén", eva);
+        assertEquals("eva", llaves.usuario(clave).orElseThrow().cuenta());
+        assertTrue(llaves.usuario(clave + "x").isEmpty() && llaves.usuario("").isEmpty());
+        assertFalse(base.consultar("SELECT resumen FROM llave", r -> r.getString(1)).getFirst().contains(clave));
+        usuarios.activar(eva, false);
+        assertTrue(llaves.usuario(clave).isEmpty());
+        usuarios.activar(eva, true);
+        llaves.borrar(llaves.listar().getFirst().id());
+        assertTrue(llaves.usuario(clave).isEmpty());
+    }
+
+    @Test
+    void quienAdministraPoneOtraClave() {
+        for (int i = 0; i < 5; i++) usuarios.entrar("ana", "incorrecta");
+        usuarios.ponerClave(1, "otra clave larga");
+        assertTrue(usuarios.entrar("ana", "otra clave larga").isPresent());
+        assertThrows(ErrorUso.class, () -> usuarios.ponerClave(1, "corta"));
+    }
+
+    @Test
     void laClaveNoSeGuardaALaVista() {
         String guardada = base.consultar("SELECT clave FROM usuario", r -> r.getString(1)).getFirst();
         assertFalse(guardada.contains(CLAVE));
@@ -106,12 +161,12 @@ class UsuariosTest {
         long id = usuarios.crear("eva", "Eva", CLAVE, List.of(3L)).id();
         assertTrue(usuarios.vista(usuarios.buscar(id).orElseThrow()).permite(3L, null), "un rol sin límites lo ve todo");
         long rol = usuarios.guardarRol(null, "Zona A", List.of(Permiso.VER), List.of(1L), List.of());
-        usuarios.editar(id, "Eva", List.of(rol), 1L);
+        usuarios.editar(id, "Eva", List.of(rol), 1L, false);
         Vista vista = usuarios.vista(usuarios.buscar(id).orElseThrow());
         assertTrue(vista.permite(1L, null) && vista.permite(2L, null) && vista.permite(null, 1L) && vista.permite(null, null));
         assertFalse(vista.permite(3L, null));
         assertThrows(ErrorUso.class, () -> usuarios.borrarRol(rol));
         assertThrows(ErrorUso.class, () -> usuarios.guardarRol(Usuarios.ROL_ADMINISTRACION, "x", List.of(), List.of(), List.of()));
-        assertThrows(ErrorUso.class, () -> usuarios.editar(1, "Ana", List.of(rol), null), "tiene que quedar quien administre");
+        assertThrows(ErrorUso.class, () -> usuarios.editar(1, "Ana", List.of(rol), null, false), "tiene que quedar quien administre");
     }
 }

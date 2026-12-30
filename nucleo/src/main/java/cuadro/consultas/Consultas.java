@@ -38,7 +38,7 @@ public final class Consultas implements AutoCloseable {
     private static final int FILAS_MAXIMAS = 5_000;
     private static final int SEGUNDOS_MAXIMOS = 30;
     /** Guardan contraseñas, notas privadas o respuestas anónimas. */
-    private static final Set<String> RESERVADAS = Set.of("usuario", "servidor_correo", "correo", "fuente", "nota", "evaluacion_respuesta");
+    private static final Set<String> RESERVADAS = Set.of("usuario", "servidor_correo", "servidor_archivos", "directorio", "llave", "correo", "fuente", "nota", "evaluacion_respuesta");
 
     private final Base base;
     private final Controladores controladores;

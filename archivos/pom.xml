@@ -1,0 +1,13 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cuadro</groupId><artifactId>cuadro-de-mando</artifactId><version>0.1.0</version></parent>
+  <artifactId>archivos</artifactId>
+  <dependencies>
+    <dependency><groupId>cuadro</groupId><artifactId>nucleo</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>commons-net</groupId><artifactId>commons-net</artifactId></dependency>
+    <dependency><groupId>com.github.mwiede</groupId><artifactId>jsch</artifactId></dependency>
+    <dependency><groupId>org.apache.ftpserver</groupId><artifactId>ftpserver-core</artifactId></dependency>
+    <dependency><groupId>org.apache.sshd</groupId><artifactId>sshd-sftp</artifactId></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><scope>test</scope></dependency>
+  </dependencies>
+</project>

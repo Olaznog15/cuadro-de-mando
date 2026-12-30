@@ -1,6 +1,7 @@
 package cuadro.cuadromando;
 
 import static cuadro.cuadromando.Campo.casilla;
+import static cuadro.cuadromando.Campo.clave;
 import static cuadro.cuadromando.Campo.codigo;
 import static cuadro.cuadromando.Campo.decimal;
 import static cuadro.cuadromando.Campo.enlace;
@@ -11,6 +12,8 @@ import static cuadro.cuadromando.Campo.opcion;
 import static cuadro.cuadromando.Campo.parrafo;
 import static cuadro.cuadromando.Campo.texto;
 
+import cuadro.archivos.Conector;
+import cuadro.archivos.Transferencias;
 import cuadro.calculo.Agregacion;
 import cuadro.calculo.Frecuencia;
 import cuadro.calculo.Valoracion;
@@ -22,7 +25,8 @@ import java.util.stream.Stream;
 /** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
 public enum Ficha {
     DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), AGREGACION("AGR"), KPI("KPI"), PRONOSTICO("PRO"), PROGRAMA("PRG"),
-    PLANTILLA("INF"), FORMULARIO("FRM"), CUBO("CUB"), ANALISIS("ANA");
+    PLANTILLA("INF"), FORMULARIO("FRM"), CUBO("CUB"), ANALISIS("ANA"),
+    SERVIDOR_ARCHIVOS("SRV"), TRANSFERENCIA("TRA");
 
     private static final List<String> CALCULAN = Stream.of(Lenguaje.values()).filter(Lenguaje::calcula).map(Enum::name).toList();
     private static final List<String> CODIGO = CALCULAN.stream().filter(l -> !l.equals(Lenguaje.SIMPLE.name())).toList();
@@ -55,6 +59,14 @@ public enum Ficha {
             case FORMULARIO -> List.of(texto("nombre"), parrafo("descripcion"), codigo("pagina"), opcion("lenguaje", CODIGO), codigo("texto"),
                     casilla("para_todos"));
             case ANALISIS -> List.of(texto("nombre"), parrafo("descripcion"), enlace("cubo", CUBO), codigo("texto"), casilla("para_todos"));
+            case SERVIDOR_ARCHIVOS -> List.of(texto("nombre"), parrafo("descripcion"), opcion("tipo", nombres(Conector.Tipo.values())), texto("servidor"),
+                    decimal("puerto").opcional(), texto("usuario").opcional(), clave("clave"), texto("huella").opcional());
+            case TRANSFERENCIA -> List.of(texto("nombre"), parrafo("descripcion"), enlace("servidor_archivos", SERVIDOR_ARCHIVOS),
+                    opcion("sentido", nombres(Transferencias.Sentido.values())), parrafo("nombres"), enlace("programa_nombres", PROGRAMA).opcional(),
+                    texto("carpeta").opcional(), texto("carpeta_local").opcional(), enlace("programa", PROGRAMA).opcional(),
+                    casilla("leer"), texto("codificacion").opcional(), decimal("saltar").opcional(),
+                    opcion("corte", Stream.concat(Stream.of(""), Stream.of(Transferencias.Corte.values()).map(Enum::name)).toList()).opcional(),
+                    texto("separador").opcional(), parrafo("partes"));
             case KPI -> List.of(enlace("objetivo_estrategico", OBJETIVO), texto("nombre"), parrafo("descripcion"),
                     texto("unidad").opcional(), enlace("formula", FORMULA), enlace("tendencia", TENDENCIA).opcional(),
                     opcion("agregacion", nombres(Agregacion.values())), enlace("agregacion_propia", AGREGACION).opcional(),
@@ -72,7 +84,7 @@ public enum Ficha {
 
     /** Las que solo puede ver y cambiar quien administra, porque lo que hacen tiene acceso a todos los datos. */
     boolean administrada() {
-        return this == PROGRAMA || disenada();
+        return this == PROGRAMA || this == SERVIDOR_ARCHIVOS || this == TRANSFERENCIA || disenada();
     }
 
     /** Las que se pueden ofrecer a todas las cuentas con {@link Disenos}. */

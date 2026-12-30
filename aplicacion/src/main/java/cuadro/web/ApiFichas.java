@@ -140,6 +140,7 @@ final class ApiFichas {
     private static Object valor(Campo c, Datos d) {
         return switch (c.clase()) {
             case TEXTO -> c.obligatorio() ? noVacio(c, d, TEXTO_MAXIMO) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
+            case CLAVE -> d.valores().get(c.nombre()) instanceof String s && s.length() <= TEXTO_MAXIMO ? s : "";
             case PARRAFO -> d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
             case CODIGO -> noVacio(c, d, PROGRAMA_MAXIMO);
             case FUENTE -> d.idOpcional(c.nombre());

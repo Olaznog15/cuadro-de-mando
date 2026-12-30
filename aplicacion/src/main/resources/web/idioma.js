@@ -16,7 +16,7 @@ export function cambiarIdioma(nuevo) {
 const plantillas = Object.keys(textos).filter(c => c.includes('{0}')).sort((a, b) => b.length - a.length)
   .map(c => [new RegExp('^' + c.split(/\{\d\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*)') + '$', 's'), textos[c]]);
 
-const poner = (texto, datos) => texto.replace(/\{(\d)\}/g, (_, i) => datos[i]);
+const poner = (texto, datos) => texto.replace(/\{(\d)\}/g, (hueco, i) => datos[i] ?? hueco);
 
 /** Texto en el idioma de la persona. {0}, {1}... se sustituyen por los datos. */
 export const t = (clave, ...datos) => poner(textos[clave] ?? clave, datos);

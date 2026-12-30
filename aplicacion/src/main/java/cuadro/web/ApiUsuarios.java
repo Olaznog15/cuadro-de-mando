@@ -31,7 +31,7 @@ final class ApiUsuarios {
         return Map.of("usuarios", usuarios.listar().stream().map(ApiUsuarios::usuario).toList(),
                 "roles", usuarios.roles().stream().map(r -> Map.of("id", r.id(), "nombre", r.nombre(), "permisos", r.permisos(),
                         "departamentos", r.departamentos(), "empleados", r.empleados())).toList(),
-                "permisos", List.of(Permiso.values()),
+                "permisos", List.of(Permiso.values()), "conDirectorio", usuarios.directorio().conexion().isPresent(),
                 "departamentos", Api.lista(cuadro.departamentos()), "empleados", Api.lista(cuadro.empleados()));
     }
 
@@ -47,7 +47,8 @@ final class ApiUsuarios {
     Object editar(Peticion p) {
         Datos d = p.datos();
         return base.transaccion(() -> {
-            usuarios.editar(d.id("id"), d.texto("nombre"), d.ids("roles"), d.idOpcional("empleado"));
+            usuarios.editar(d.id("id"), d.texto("nombre"), d.ids("roles"), d.idOpcional("empleado"), d.si("directorio"));
+            if (d.valores().get("clave") instanceof String clave && !clave.isEmpty()) usuarios.ponerClave(d.id("id"), clave);
             registro.anotar(p.usuario().cuenta(), "EDITAR_USUARIO", d.id("id") + " roles " + d.ids("roles"));
             return Map.of();
         });
@@ -91,6 +92,7 @@ final class ApiUsuarios {
         json.put("activo", u.activo());
         json.put("roles", u.roles());
         json.put("empleado", u.empleado());
+        json.put("directorio", u.directorio());
         return json;
     }
 }

@@ -81,6 +81,13 @@ public final class Correo {
         base.ejecutar("INSERT INTO correo (creado, para, asunto, html) VALUES (?, ?, ?, ?)", ahora(), String.join(", ", direcciones), asunto, html);
     }
 
+    /** Encola un texto sin formato. */
+    public void encolarTexto(String para, String asunto, String texto) {
+        if (!activo()) throw new ErrorUso("El correo no está configurado o está desactivado");
+        if (direcciones(para).isEmpty()) throw new ErrorUso("Falta la dirección");
+        encolar(para, asunto, "<p>" + Html.texto(texto) + "</p>");
+    }
+
     /** Envía lo que toque. Entre intento e intento espera cada vez el doble, desde un minuto. */
     public void enviarPendientes() {
         base.ejecutar("DELETE FROM correo WHERE estado <> 'PENDIENTE' AND creado < ?", ahora() - CONSERVAR.toSeconds());

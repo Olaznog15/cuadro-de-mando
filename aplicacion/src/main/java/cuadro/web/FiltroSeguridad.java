@@ -27,7 +27,9 @@ final class FiltroSeguridad extends HttpFilter {
             return;
         }
         boolean cambia = !Set.of("GET", "HEAD").contains(pet.getMethod());
-        if (cambia && (pet.getHeader(CABECERA) == null || !origenPropio(pet))) {
+        // Otra web no puede añadir ninguna de estas dos cabeceras.
+        boolean cabecera = pet.getHeader(CABECERA) != null || pet.getHeader("Authorization") != null;
+        if (cambia && (!cabecera || !origenPropio(pet))) {
             res.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
