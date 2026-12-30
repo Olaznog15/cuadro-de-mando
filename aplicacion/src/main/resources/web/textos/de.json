@@ -145,7 +145,7 @@
   "semestre_2": "Zweites Halbjahr",
   "total": "Gesamt",
   "sin_kpi": "Es ist kein KPI zugewiesen.",
-  "firma": "Bild der Unterschrift, nur zum Drucken",
+  "firma": "Unterschrift",
   "periodo_actual": "Aktueller Zeitraum",
   "periodo_anterior": "Voriger Zeitraum",
   "comparar": "Vergleichen",
@@ -895,5 +895,13 @@
   "El directorio de la empresa no responde. {0}": "Das Firmenverzeichnis antwortet nicht. {0}",
   "No existe esa operación": "Diese Operation gibt es nicht",
   "El mensaje no lleva ninguna operación": "Die Nachricht enthält keine Operation",
-  "El mensaje no es XML válido": "Die Nachricht ist kein gültiges XML"
+  "El mensaje no es XML válido": "Die Nachricht ist kein gültiges XML",
+  "firmar": "Bericht unterschreiben",
+  "firma_dibujar": "Unterschriftsfeld",
+  "firma_nota": "Unterschreibe im Feld mit der Maus oder dem Finger. Die Unterschrift erscheint im Ausdruck und in Excel und wird nicht gespeichert.",
+  "firma_imagen": "Oder ein Bild auswählen",
+  "borrar_firma": "Unterschrift löschen",
+  "copiar": "Kopieren",
+  "PLANTILLA_CORREO": "Gestaltung der E-Mails in HTML. Verwende ${mensaje}, ${titulo} und ${fecha}",
+  "El diseño de los correos tiene que llevar ${mensaje}": "Die Gestaltung der E-Mails muss ${mensaje} enthalten"
 }

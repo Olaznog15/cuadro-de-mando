@@ -91,7 +91,7 @@ public final class Servidor implements AutoCloseable {
             Usuarios usuarios = new Usuarios(base, reloj);
             Registro registro = new Registro(base, reloj);
             Llaves llaves = new Llaves(base, usuarios, reloj);
-            Correo correo = new Correo(base, new CarteroSmtp(), reloj);
+            Correo correo = new Correo(base, new CarteroSmtp(), local);
             Ajustes ajustes = new Ajustes(base);
             Transferencias transferencias = new Transferencias(base, new ConectorRemoto(), tareasConCodigo, datos.resolve("archivos"), local);
             Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, transferencias, local, ajustes::textos);

@@ -20,6 +20,7 @@ function control(clave, valor) {
   if (clave.startsWith('TITULO_')) return campo(t(clave), { name: clave, value: valor, placeholder: t(clave), required: false, maxlength: 60 });
   if (clave.startsWith('CABECERA_')) return campo(t(clave), { name: clave, value: valor, type: 'color' });
   if (clave === 'NIVELES_PERSONAL') return el('label', {}, t(clave), el('textarea', { name: clave, rows: 3, maxlength: 500 }, valor));
+  if (clave === 'PLANTILLA_CORREO') return el('label', {}, t(clave), el('textarea', { name: clave, rows: 6, maxlength: 10_000, class: 'codigo', spellcheck: 'false' }, valor));
   if (clave === 'IDIOMA') return lista(t(clave), clave, Object.entries(IDIOMAS), valor);
   return campo(t(clave), { name: clave, value: valor, inputmode: 'numeric' });
 }

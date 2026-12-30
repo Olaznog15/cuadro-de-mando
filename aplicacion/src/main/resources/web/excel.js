@@ -12,7 +12,7 @@ const relaciones = lista => CABECERA + '<Relationships xmlns="http://schemas.ope
 /** Descarga un libro con una hoja por cada tabla del contenedor y otra con sus gráficos. */
 export function exportar(nombre, contenedor) {
   const tablas = [...contenedor.querySelectorAll('table')];
-  const imagenes = [...contenedor.querySelectorAll('.grafico')].filter(g => g.imagen).map(g => g.imagen());
+  const imagenes = [...contenedor.querySelectorAll('.grafico, .firma')].filter(g => g.imagen).map(g => g.imagen());
   descargar(nombre + '.xlsx', new Blob([libro(tablas, imagenes)],
     { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }

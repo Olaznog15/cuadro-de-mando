@@ -3,11 +3,14 @@ package cuadro.avisos;
 import cuadro.avisos.Cartero.Mensaje;
 import cuadro.avisos.Cartero.Seguridad;
 import cuadro.avisos.Cartero.Servidor;
+import cuadro.cuadromando.Ajustes;
+import cuadro.cuadromando.Ajustes.Ajuste;
 import cuadro.datos.Base;
 import cuadro.util.ErrorUso;
 import cuadro.util.Textos;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -78,7 +81,9 @@ public final class Correo {
     public void encolar(String para, String asunto, String html) {
         List<String> direcciones = direcciones(para);
         if (direcciones.isEmpty()) return;
-        base.ejecutar("INSERT INTO correo (creado, para, asunto, html) VALUES (?, ?, ?, ?)", ahora(), String.join(", ", direcciones), asunto, html);
+        String diseno = new Ajustes(base).leer().get(Ajuste.PLANTILLA_CORREO);
+        String completo = diseno.replace("${titulo}", Html.texto(asunto)).replace("${fecha}", LocalDate.now(reloj).toString()).replace("${mensaje}", html);
+        base.ejecutar("INSERT INTO correo (creado, para, asunto, html) VALUES (?, ?, ?, ?)", ahora(), String.join(", ", direcciones), asunto, completo);
     }
 
     /** Encola un texto sin formato. */

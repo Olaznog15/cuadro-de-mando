@@ -145,7 +145,7 @@
   "semestre_2": "Segundo semestre",
   "total": "Total",
   "sin_kpi": "No hay ningún KPI asignado.",
-  "firma": "Imagen de la firma, solo para imprimir",
+  "firma": "Firma",
   "periodo_actual": "Periodo actual",
   "periodo_anterior": "Periodo anterior",
   "comparar": "Comparar",
@@ -658,5 +658,12 @@
   "hecho_HACER_TRANSFERENCIA": "Mover archivos",
   "hecho_ENVIAR_CORREO": "Enviar correo",
   "hecho_FORMULARIO": "Usar formulario",
-  "hecho_MEDIR": "Guardar medición"
+  "hecho_MEDIR": "Guardar medición",
+  "firmar": "Firmar el informe",
+  "firma_dibujar": "Sitio para firmar",
+  "firma_nota": "Firma en el recuadro, con el ratón o el dedo. Aparece al imprimir y en Excel, y no se guarda.",
+  "firma_imagen": "O elige una imagen",
+  "borrar_firma": "Borrar firma",
+  "copiar": "Copiar",
+  "PLANTILLA_CORREO": "Diseño de los correos, en HTML. Usa ${mensaje}, ${titulo} y ${fecha}"
 }

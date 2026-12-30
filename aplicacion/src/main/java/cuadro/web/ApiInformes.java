@@ -31,7 +31,7 @@ import java.util.Map;
 final class ApiInformes {
     private static final int NOMBRE_MAXIMO = 200;
     private static final int DAFO_MAXIMO = 2_000;
-    private static final int AJUSTE_MAXIMO = 500;
+    private static final int AJUSTE_MAXIMO = 10_000;
     private static final int LADO_MAPA = 10_000;
 
     private final Usuarios usuarios;

@@ -1,5 +1,6 @@
 import { conPestanas, elegir, fechaCorta, formulario, FRECUENCIAS, hoy, nada, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
+import { firmar } from './firma.js';
 import { lugar, pedirOpciones } from './filtro.js';
 import { AYUDA, AZUL, cifra, corto, ejeTexto, ejeValor, ESCALA, grafico, ROJO } from './graficos.js';
 import { verPronosticos } from './pronosticos.js';
@@ -46,7 +47,6 @@ function pintarAnual(tipo, quien, anio, semestres, anual, opciones, ajustes) {
     ? [[titulo(ajustes, 'EMPLEADO'), quien.nombre], [t('campo_cargo'), quien.cargo],
       [titulo(ajustes, 'DEPARTAMENTO'), opciones.departamentos.filter(d => quien.departamentos.includes(d.id)).map(d => d.nombre).join(', ')]]
     : [[titulo(ajustes, 'DEPARTAMENTO'), quien.nombre]];
-  const firma = el('div', { class: 'firma' });
   return [
     el('h2', {}, anual.nombre), el('dl', { class: 'datos' }, [...datos, [t('anio'), anio]].map(([n, v]) => el('div', {}, el('dt', {}, n), el('dd', {}, v || '–')))),
     filas.length ? el('div', { class: 'tabla', tabindex: 0 }, el('table', { 'data-hoja': quien.nombre, class: 'compacta' },
@@ -59,20 +59,8 @@ function pintarAnual(tipo, quien, anio, semestres, anual, opciones, ajustes) {
       el('tfoot', {}, el('tr', {}, el('th', { colspan: 9 }, t('total')), totales.map(v => el('th', v == null ? {} : { 'data-valor': v }, cifra(v)))))))
       : nada('sin_kpi'),
     tipo === 'empleado' ? el('p', { class: 'niveles' }, ajustes.NIVELES_PERSONAL) : '',
-    el('label', { class: 'subir' }, t('firma'), el('input', {
-      type: 'file', accept: 'image/png,image/jpeg,image/webp',
-      onchange: evento => ponerFirma(firma, evento.target.files[0]),
-    })), firma,
+    ...firmar(),
   ];
-}
-
-/** La firma solo se ve en esta página y al imprimirla; no se envía ni se guarda. */
-function ponerFirma(sitio, archivo) {
-  sitio.replaceChildren();
-  if (!archivo) return;
-  const lector = new FileReader();
-  lector.addEventListener('load', () => sitio.replaceChildren(el('img', { src: lector.result, alt: t('firma') })));
-  lector.readAsDataURL(archivo);
 }
 
 async function verTendencias(contenido) {

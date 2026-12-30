@@ -100,6 +100,16 @@ class AvisosTest {
     }
 
     @Test
+    void losCorreosLlevanElDisenoElegido() {
+        Ajustes ajustes = new Ajustes(base);
+        assertThrows(ErrorUso.class, () -> ajustes.guardar(java.util.Map.of(Ajustes.Ajuste.PLANTILLA_CORREO, "<p>Hola</p>")));
+        ajustes.guardar(java.util.Map.of(Ajustes.Ajuste.PLANTILLA_CORREO, "<h1>${titulo}</h1>${mensaje}<hr>"));
+        correo.encolarTexto("eva@example.org", "A & B", "uno\n<dos>");
+        correo.enviarPendientes();
+        assertEquals("<h1>A &amp; B</h1><p>uno<br>&lt;dos&gt;</p><hr>", enviados.getFirst().html());
+    }
+
+    @Test
     void sabeCuandoTocabaPorUltimaVez() {
         LocalDateTime lunes = LocalDateTime.of(2021, 6, 14, 10, 5, 30);
         assertEquals("2021-06-14T10:05", new Cuando(null, null, null).anterior(lunes).toString());

@@ -194,7 +194,7 @@ class ServidorTest {
             }
         }
         for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "codigo", "conexiones", "consultas", "csv", "cuadro", "cubos", "disenos", "ejemplos", "espacios", "estrategia", "estructura",
-                "evaluaciones", "excel", "fichas", "filtro", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
+                "evaluaciones", "excel", "fichas", "filtro", "firma", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
         }

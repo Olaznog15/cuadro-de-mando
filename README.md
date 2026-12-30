@@ -24,7 +24,7 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Mapa estratégico y análisis DAFO
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
 - Importación y exportación en CSV de fichas y mediciones
-- Archivos de los KPI, colores y textos de los informes
+- Archivos de los KPI, firma, colores y textos de los informes y diseño de los correos
 - Cuentas y roles, que pueden limitar los departamentos y empleados que se consultan
 - Proyectos PDCA y evaluación 360, con aprobación por pasos según un proceso BPMN que se puede cambiar
 - Tareas programadas, correo, agenda de notas y anuncios

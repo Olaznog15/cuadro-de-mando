@@ -145,7 +145,7 @@
   "semestre_2": "Second half",
   "total": "Total",
   "sin_kpi": "No KPI is assigned.",
-  "firma": "Signature image, only for printing",
+  "firma": "Signature",
   "periodo_actual": "Current period",
   "periodo_anterior": "Previous period",
   "comparar": "Compare",
@@ -895,5 +895,13 @@
   "El directorio de la empresa no responde. {0}": "The company directory is not responding. {0}",
   "No existe esa operación": "That operation does not exist",
   "El mensaje no lleva ninguna operación": "The message contains no operation",
-  "El mensaje no es XML válido": "The message is not valid XML"
+  "El mensaje no es XML válido": "The message is not valid XML",
+  "firmar": "Sign the report",
+  "firma_dibujar": "Area to sign",
+  "firma_nota": "Sign in the box with the mouse or your finger. It appears when printing and in Excel, and is not stored.",
+  "firma_imagen": "Or choose an image",
+  "borrar_firma": "Clear signature",
+  "copiar": "Copy",
+  "PLANTILLA_CORREO": "Email design, in HTML. Use ${mensaje}, ${titulo} and ${fecha}",
+  "El diseño de los correos tiene que llevar ${mensaje}": "The email design must contain ${mensaje}"
 }

@@ -24,7 +24,7 @@ async function verCuentas(contenido) {
     el('div', { class: 'titulo' }, el('h2', {}, t('roles')), accion('crear_rol', () => editarRol({ nombre: '', permisos: ['VER'], departamentos: [], empleados: [] }, datos))),
     tabla(['nombre', 'permisos', 'limites'], roles.map(r => el('tr', {}, el('td', {}, r.nombre), texto(permisos.filter(p => r.permisos.includes(p)).map(p => t(p)).join(', ')),
       texto([nombres(departamentos, r.departamentos), nombres(empleados, r.empleados)].filter(Boolean).join(', ') || t('sin_limites')),
-      el('td', {}, r.id === 1 ? '' : accion('editar_', () => editarRol(r, datos)))))));
+      el('td', {}, accion('copiar', () => editarRol({ ...r, id: null, nombre: '' }, datos)), ' ', r.id === 1 ? '' : accion('editar_', () => editarRol(r, datos)))))));
 }
 
 function editar(nombre, guardar, borrar, ...campos) {

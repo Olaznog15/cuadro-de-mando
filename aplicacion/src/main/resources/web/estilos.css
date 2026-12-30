@@ -136,6 +136,8 @@ dd { margin: 0; }
 tfoot th { font-size: 1rem; color: var(--tinta); }
 .niveles { white-space: pre-wrap; }
 .subir { max-width: 26rem; }
+.firmar { margin-top: 1.5rem; }
+.firmar canvas { display: block; width: 460px; max-width: 100%; border: 1px dashed var(--borde); border-radius: .6rem; background: #fff; touch-action: none; cursor: crosshair; }
 .firma img { max-width: 16rem; max-height: 8rem; margin-top: 1rem; }
 .periodo { align-items: end; padding: .75rem; }
 .dafo .tabla { flex: 1 1 100%; }
