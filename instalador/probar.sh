@@ -15,10 +15,11 @@ trap 'kill %1 2>/dev/null || true' EXIT
 api=http://127.0.0.1:$CUADRO_PUERTO/api
 for _ in $(seq 60); do curl -sf "$api/estado" >/dev/null && break; sleep 1; done
 galletas=$CUADRO_DATOS/galletas
-enviar() { curl -sf -b "$galletas" -c "$galletas" -H 'X-Cuadro: 1' -d "$2" "$api/$1"; }
+enviar() { curl -sS --fail-with-body -b "$galletas" -c "$galletas" -H 'X-Cuadro: 1' -d "$2" "$api/$1"; }
 enviar configurar '{"cuenta": "prueba", "nombre": "Prueba", "clave": "solo para probar", "ejemplo": true}'
 for lenguaje in GROOVY PYTHON; do
-  enviar programas/probar "{\"lenguaje\": \"$lenguaje\", \"texto\": \"resultado = 6 * 7\", \"variables\": {}}" | grep -q '"valor":42'
+  respuesta=$(enviar programas/probar "{\"lenguaje\": \"$lenguaje\", \"texto\": \"resultado = 6 * 7\", \"variables\": {}}") || true
+  [[ "$respuesta" == *'"valor":42'* ]] || { echo "$lenguaje: $respuesta"; ls -R CuadroDeMando* | grep -w java; exit 1; }
 done
 enviar copias/hacer '{}'
 echo " Funciona"
