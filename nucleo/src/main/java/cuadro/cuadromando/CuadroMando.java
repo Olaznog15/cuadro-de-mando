@@ -2,8 +2,6 @@ package cuadro.cuadromando;
 
 import cuadro.calculo.Agregacion;
 import cuadro.calculo.Calculadora;
-import cuadro.calculo.ErrorFormula;
-import cuadro.calculo.Expresion;
 import cuadro.calculo.Formula;
 import cuadro.calculo.Frecuencia;
 import cuadro.calculo.Medicion;
@@ -14,6 +12,8 @@ import cuadro.cuadromando.Informe.Detalle;
 import cuadro.cuadromando.Informe.Nodo;
 import cuadro.cuadromando.Informe.Periodo;
 import cuadro.datos.Base;
+import cuadro.programas.Lenguaje;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +28,8 @@ import java.util.stream.Stream;
 
 /** Lee el cuadro de mando de la base de datos, guarda mediciones y calcula el informe. */
 public final class CuadroMando {
+    static final String MEDICION = "MEDICION";
+
     public record Opcion(long id, String nombre) {}
 
     public record Empleado(long id, String nombre, String cargo, List<Long> departamentos) {}
@@ -40,14 +42,16 @@ public final class CuadroMando {
     private record Fila(long id, long padre, String nombre, BigDecimal peso, BigDecimal objetivo,
             Detalle detalle) {}
 
-    private record Kpi(Fila fila, String unidad, String lenguaje, String formula, BigDecimal referencia, BigDecimal margen) {}
+    private record Kpi(Fila fila, String unidad, Lenguaje lenguaje, String formula, Agregacion agregacion, Lenguaje propia, String resumen, BigDecimal referencia, BigDecimal margen) {}
 
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
     private static final Color SIN_COLOR = new Color("#444444", "#eeeeee");
 
     private final Base base;
+    private final Programas programas;
 
-    public CuadroMando(Base base) {
+    public CuadroMando(Base base, Programas programas) {
+        this.programas = programas;
         this.base = base;
     }
 
@@ -91,6 +95,25 @@ public final class CuadroMando {
     /** Guarda la medición del periodo que contiene la fecha; si ya existía, la sustituye. */
     public void medir(long kpi, Frecuencia frecuencia, LocalDate fecha, Long departamento, Long empleado,
             BigDecimal objetivo, BigDecimal real) {
+        base.transaccion(() -> {
+            Map<String, Object> valores = new LinkedHashMap<>();
+            valores.put("kpi", kpi);
+            valores.put("frecuencia", frecuencia);
+            valores.put("fecha", frecuencia.inicio(fecha));
+            valores.put("departamento", departamento);
+            valores.put("empleado", empleado);
+            valores.put("objetivo", objetivo);
+            valores.put("real", real);
+            Map<String, Object> v = programas.alGuardar("ANTES", MEDICION, valores);
+            if (!(v.get("objetivo") instanceof BigDecimal o) || !(v.get("real") instanceof BigDecimal r)) throw Fichas.valorNoValido("objetivo");
+            guardarMedicion(kpi, frecuencia, fecha, departamento, empleado, o, r);
+            valores.put("objetivo", o);
+            valores.put("real", r);
+            return programas.alGuardar("DESPUES", MEDICION, valores);
+        });
+    }
+
+    private void guardarMedicion(long kpi, Frecuencia frecuencia, LocalDate fecha, Long departamento, Long empleado, BigDecimal objetivo, BigDecimal real) {
         if (departamento != null && empleado != null)
             throw new ErrorUso("Elige un departamento o un empleado, no los dos");
         comprobarExiste("kpi", kpi);
@@ -153,16 +176,21 @@ public final class CuadroMando {
                 .map(h -> new Calculadora.Parte(h.peso(), puntuacion.apply(h))).toList());
     }
 
-    private static Nodo nodoKpi(Kpi k, List<Medicion> mediciones, List<String> columnas, Frecuencia frecuencia,
+    private Nodo nodoKpi(Kpi k, List<Medicion> mediciones, List<String> columnas, Frecuencia frecuencia,
             TreeMap<Integer, Color> colores) {
-        Formula formula = compilar(k.lenguaje(), k.formula());
+        Fila f = k.fila();
+        Map<String, Object> datos = Map.of("nombre", f.nombre(), "unidad", k.unidad(), "peso", f.peso(), "maximo", f.detalle().maximo(),
+                "objetivo", f.objetivo(), "minimo", f.detalle().minimo());
+        Formula formula = programas.formula(k.lenguaje(), k.formula(), Map.of("kpi", datos));
+        Function<List<Medicion>, Puntuacion> calcular = ms -> Calculadora.kpi(formula, k.propia() != null || k.agregacion().usaFormula(), ms,
+                valores -> k.propia() == null ? k.agregacion().aplicar(valores)
+                        : programas.resumir(k.propia(), k.resumen(), valores, ms, Map.of("kpi", datos, "frecuencia", frecuencia)));
         Map<String, List<Medicion>> porColumna = mediciones.stream()
                 .collect(Collectors.groupingBy(m -> frecuencia.columna(m.fecha())));
         Map<String, Periodo> periodos = new LinkedHashMap<>();
         for (String c : columnas)
-            periodos.put(c, periodo(Calculadora.kpi(formula, k.fila().detalle().agregacion(), porColumna.getOrDefault(c, List.of())), colores));
-        Puntuacion p = Calculadora.kpi(formula, k.fila().detalle().agregacion(), mediciones);
-        Fila f = k.fila();
+            periodos.put(c, periodo(calcular.apply(porColumna.getOrDefault(c, List.of())), colores));
+        Puntuacion p = calcular.apply(mediciones);
         Valoracion valoracion = valorar(p, k.referencia(), f.detalle().criterio(), k.margen());
         return new Nodo(f.id(), f.nombre(), f.peso(), f.objetivo(), k.unidad(), p, color(p, colores), valoracion, periodos,
                 f.detalle(), List.of());
@@ -172,16 +200,8 @@ public final class CuadroMando {
         return p.tieneValor() && referencia != null ? Valoracion.de(p.valor(), referencia, criterio, margen) : null;
     }
 
-    /** Una fórmula mal escrita no impide ver el informe: solo su KPI sale con error. */
-    static Formula compilar(String lenguaje, String texto) {
-        try {
-            if (!lenguaje.equals("SIMPLE")) throw new ErrorFormula("El lenguaje " + lenguaje + " no está instalado");
-            return new Expresion(texto);
-        } catch (ErrorFormula e) {
-            return _ -> {
-                throw e;
-            };
-        }
+    Formula compilar(String lenguaje, String texto) {
+        return programas.formula(Lenguaje.valueOf(lenguaje), texto, Map.of());
     }
 
     private static Periodo periodo(Puntuacion p, TreeMap<Integer, Color> colores) {
@@ -199,9 +219,11 @@ public final class CuadroMando {
     private List<Kpi> kpis(long vision, Filtro filtro) {
         return base.consultar("""
                 SELECT k.id, k.objetivo_estrategico, k.nombre, k.peso, k.objetivo, k.minimo, k.unidad, k.agregacion,
-                       k.criterio, k.comparar_con, k.margen, k.maximo, k.descripcion, f.lenguaje, f.texto, f.nombre AS formula
+                       k.criterio, k.comparar_con, k.margen, k.maximo, k.descripcion, f.lenguaje, f.texto, f.nombre AS formula,
+                       a.nombre AS propia, a.lenguaje AS lenguaje_propia, a.texto AS resumen
                 FROM kpi k
                 JOIN formula f ON f.id = k.formula
+                LEFT JOIN agregacion a ON a.id = k.agregacion_propia
                 JOIN objetivo o ON o.id = k.objetivo_estrategico
                 JOIN perspectiva p ON p.id = o.perspectiva
                 WHERE p.vision = ?1 AND k.activo = 1
@@ -210,9 +232,10 @@ public final class CuadroMando {
                 ORDER BY k.id""",
                 r -> new Kpi(new Fila(r.getLong(1), r.getLong(2), r.getString(3), decimal(r.getString(4)), decimal(r.getString(5)),
                                 new Detalle(r.getString("descripcion"), decimal(r.getString("maximo")), decimal(r.getString("minimo")),
-                                        r.getString("formula"), Agregacion.valueOf(r.getString("agregacion")),
+                                        r.getString("formula"), r.getString(r.getString("propia") == null ? "agregacion" : "propia"),
                                         Valoracion.Criterio.valueOf(r.getString("criterio")))),
-                        r.getString("unidad"), r.getString("lenguaje"), r.getString("texto"),
+                        r.getString("unidad"), Lenguaje.valueOf(r.getString("lenguaje")), r.getString("texto"),
+                        Agregacion.valueOf(r.getString("agregacion")), r.getString("propia") == null ? null : Lenguaje.valueOf(r.getString("lenguaje_propia")), r.getString("resumen"),
                         decimal(r.getString(r.getString("comparar_con").equals("MINIMO") ? "minimo" : "objetivo")),
                         decimal(r.getString("margen"))),
                 vision, filtro.departamento(), filtro.empleado());

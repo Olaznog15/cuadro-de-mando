@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import cuadro.util.TextoCsv;
 import java.math.BigDecimal;
@@ -26,8 +28,8 @@ class CsvTest {
         base = new Base(carpeta.resolve("prueba.db"));
         Ejemplo.cargarFormula(base);
         Ejemplo.cargarDatos(base);
-        fichas = new Fichas(base);
-        csv = new Csv(base, fichas, new CuadroMando(base));
+        fichas = new Fichas(base, new Programas(base, Interprete.NINGUNO));
+        csv = new Csv(base, fichas, new CuadroMando(base, new Programas(base, Interprete.NINGUNO)));
     }
 
     @AfterEach
@@ -85,7 +87,7 @@ class CsvTest {
         csv.importar(Ficha.PRONOSTICO, "codigo;nombre;coeficiente_1;coeficiente_2;coeficiente_3;diferencias;periodos;frecuencia;desde;hasta\n"
                 + "P;Ventas;0,05;0,3;-0,25;1;2;ANUAL;2019-01-01;2023-12-31\nQ;Corto;0;0;0;5;2;ANUAL;2019-01-01;2023-12-31");
         var filtro = new Filtro(cuadro.calculo.Frecuencia.ANUAL, java.time.LocalDate.of(2017, 1, 1), java.time.LocalDate.of(2023, 12, 31), null, null);
-        var pronosticos = new Pronosticos(base, new CuadroMando(base));
+        var pronosticos = new Pronosticos(base, new CuadroMando(base, new Programas(base, Interprete.NINGUNO)));
         var p = pronosticos.calcular(2, 1, filtro);
         assertEquals(List.of("2017", "2018", "2019", "2020", "2021"), p.reales());
         assertEquals(List.of("2022", "2023"), p.futuras());

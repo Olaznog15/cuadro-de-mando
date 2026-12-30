@@ -8,6 +8,9 @@ import cuadro.cuadromando.Historico;
 import cuadro.cuadromando.Historico.Nivel;
 import cuadro.cuadromando.Historico.Punto;
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Interprete.Acceso;
+import cuadro.programas.Lenguaje;
 import cuadro.util.ErrorUso;
 import cuadro.util.Textos;
 import java.math.BigDecimal;
@@ -21,6 +24,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -31,7 +35,7 @@ import java.util.stream.Stream;
  * <p>Si a la hora prevista estaba cerrada, los hace una vez al abrirse.
  */
 public final class Tareas {
-    public enum Tipo { HISTORICO, AVISO_PUNTUACIONES }
+    public enum Tipo { HISTORICO, AVISO_PUNTUACIONES, PROGRAMA }
 
     public enum Avisar { NUNCA, FALLO, EXITO, SIEMPRE }
 
@@ -50,29 +54,31 @@ public final class Tareas {
     /** Qué puntuaciones se avisan. Lo que es null no limita. */
     public record Aviso(String para, Frecuencia frecuencia, Long departamento, Long empleado, Long vision, Nivel nivel, BigDecimal minimo, BigDecimal maximo) {}
 
-    /** @param id null si es nueva @param avisar cuándo se escribe al contacto para decirle cómo ha ido */
-    public record Tarea(Long id, String nombre, Tipo tipo, boolean activa, Cuando cuando, Avisar avisar, String contacto, Aviso aviso, LocalDateTime ultima) {}
+    /** @param id null si es nueva @param programa solo en PROGRAMA; lo que escriba o devuelva se envía a «aviso.para» @param avisar cuándo se escribe al contacto para decirle cómo ha ido */
+    public record Tarea(Long id, String nombre, Tipo tipo, boolean activa, Cuando cuando, Avisar avisar, String contacto, Aviso aviso, Long programa, LocalDateTime ultima) {}
 
     /** @param error vacío si ha ido bien */
     public record Ejecucion(long tarea, long inicio, long fin, String error) {}
 
     private static final String COLUMNAS = """
-            nombre, tipo, activa, dia, hora, minuto, avisar, contacto, para, frecuencia, departamento, empleado, vision, nivel, minimo, maximo, ultima, id""";
+            nombre, tipo, activa, dia, hora, minuto, avisar, contacto, para, frecuencia, departamento, empleado, vision, nivel, minimo, maximo, programa, ultima, id""";
     private static final Duration CONSERVAR = Duration.ofDays(90);
 
     private final Base base;
     private final Historico historico;
     private final Ajustes ajustes;
     private final Correo correo;
+    private final Interprete interprete;
     private final Clock reloj;
     private final Supplier<Textos> textos;
 
     /** @param reloj con la zona horaria de este equipo @param textos los del idioma de los correos */
-    public Tareas(Base base, Historico historico, Ajustes ajustes, Correo correo, Clock reloj, Supplier<Textos> textos) {
+    public Tareas(Base base, Historico historico, Ajustes ajustes, Correo correo, Interprete interprete, Clock reloj, Supplier<Textos> textos) {
         this.base = base;
         this.historico = historico;
         this.ajustes = ajustes;
         this.correo = correo;
+        this.interprete = interprete;
         this.reloj = reloj;
         this.textos = textos;
     }
@@ -88,13 +94,15 @@ public final class Tareas {
         if (t.avisar() != Avisar.NUNCA && contactos.isEmpty()) throw new ErrorUso("Indica a quién se avisa de cómo ha ido");
         Aviso a = t.aviso();
         if (t.tipo() == Tipo.AVISO_PUNTUACIONES && Correo.direcciones(a.para()).isEmpty()) throw new ErrorUso("Indica quién recibe las puntuaciones");
+        if (t.tipo() == Tipo.PROGRAMA && t.programa() == null) throw new ErrorUso("Elige el programa");
+        if (t.tipo() == Tipo.PROGRAMA) Correo.direcciones(a.para()); // avisa si alguna está mal
         if (a.departamento() != null && a.empleado() != null) throw new ErrorUso("Elige un departamento o un empleado, no los dos");
         base.transaccion(() -> {
             if (!base.consultar("SELECT 1 FROM tarea WHERE nombre = ? AND id IS NOT ?", _ -> true, t.nombre(), t.id()).isEmpty())
                 throw new ErrorUso("Ya existe una tarea con ese nombre");
             Object[] valores = {t.nombre(), t.tipo(), t.activa() ? 1 : 0, t.cuando().dia(), t.cuando().hora(), t.cuando().minuto(), t.avisar(), t.contacto(),
-                a.para(), a.frecuencia(), a.departamento(), a.empleado(), a.vision(), a.nivel(), a.minimo(), a.maximo(), ahora(), t.id()};
-            if (t.id() == null) base.ejecutar("INSERT INTO tarea (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", valores);
+                a.para(), a.frecuencia(), a.departamento(), a.empleado(), a.vision(), a.nivel(), a.minimo(), a.maximo(), t.programa(), ahora(), t.id()};
+            if (t.id() == null) base.ejecutar("INSERT INTO tarea (" + COLUMNAS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", valores);
             else if (base.ejecutar("UPDATE tarea SET " + COLUMNAS.replace(", id", "").replace(",", " = ?,") + " = ? WHERE id = ?", valores) == 0) throw noExiste();
             return null;
         });
@@ -132,6 +140,7 @@ public final class Tareas {
             switch (t.tipo()) {
                 case HISTORICO -> historico.guardar(ahora().toLocalDate(), ajustes.diasHistorico());
                 case AVISO_PUNTUACIONES -> avisarPuntuaciones(t.aviso());
+                case PROGRAMA -> hacerPrograma(t);
             }
         } catch (RuntimeException e) {
             error = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -142,6 +151,14 @@ public final class Tareas {
             correo.encolar(t.contacto(), textos.get().traducir(error.isEmpty() ? "Tarea hecha" : "Ha fallado la tarea") + ": " + t.nombre(),
                     "<p>" + ahora().toString().replace('T', ' ') + "</p><p>" + Html.texto(textos.get().traducir(error)) + "</p>");
         return new Ejecucion(t.id(), inicio, fin, error);
+    }
+
+    private void hacerPrograma(Tarea t) {
+        var r = base.consultar("SELECT lenguaje, texto FROM programa WHERE id = ?", x -> List.of(x.getString(1), x.getString(2)), t.programa()).getFirst();
+        var hecho = interprete.ejecutar(Lenguaje.valueOf(r.getFirst()), r.getLast(), Map.of(), Acceso.COMPLETO);
+        String texto = hecho.salida() + (hecho.valor() instanceof String s ? s : "");
+        if (!texto.isBlank() && !t.aviso().para().isBlank())
+            correo.encolar(t.aviso().para(), t.nombre(), hecho.valor() instanceof String s && s.stripLeading().startsWith("<") ? s : "<pre>" + Html.texto(texto) + "</pre>");
     }
 
     /** Envía las puntuaciones del último día guardado antes de hoy, que ya no van a cambiar. */
@@ -169,11 +186,11 @@ public final class Tareas {
     }
 
     private static Tarea leer(ResultSet r) throws SQLException {
-        return new Tarea(r.getLong(18), r.getString(1), Tipo.valueOf(r.getString(2)), r.getBoolean(3),
+        return new Tarea(r.getLong(19), r.getString(1), Tipo.valueOf(r.getString(2)), r.getBoolean(3),
                 new Cuando((Integer) r.getObject(4), (Integer) r.getObject(5), (Integer) r.getObject(6)), Avisar.valueOf(r.getString(7)), r.getString(8),
                 new Aviso(r.getString(9), Frecuencia.valueOf(r.getString(10)), id(r, 11), id(r, 12), id(r, 13),
                         r.getString(14) == null ? null : Nivel.valueOf(r.getString(14)), decimal(r, 15), decimal(r, 16)),
-                r.getString(17) == null ? null : LocalDateTime.parse(r.getString(17)));
+                id(r, 17), r.getString(18) == null ? null : LocalDateTime.parse(r.getString(18)));
     }
 
     private static Long id(ResultSet r, int columna) throws SQLException {

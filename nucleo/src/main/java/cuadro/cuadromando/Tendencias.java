@@ -57,8 +57,8 @@ public final class Tendencias {
 
     private Map<Long, Formula> formulas() {
         Map<Long, Formula> formulas = new HashMap<>();
-        base.consultar("SELECT k.id, t.texto FROM kpi k JOIN tendencia t ON t.id = k.tendencia",
-                r -> formulas.put(r.getLong(1), CuadroMando.compilar("SIMPLE", r.getString(2))));
+        base.consultar("SELECT k.id, t.lenguaje, t.texto FROM kpi k JOIN tendencia t ON t.id = k.tendencia",
+                r -> formulas.put(r.getLong(1), cuadro.compilar(r.getString(2), r.getString(3))));
         return formulas;
     }
 

@@ -1,6 +1,7 @@
 package cuadro.cuadromando;
 
 import static cuadro.cuadromando.Campo.casilla;
+import static cuadro.cuadromando.Campo.codigo;
 import static cuadro.cuadromando.Campo.decimal;
 import static cuadro.cuadromando.Campo.enlace;
 import static cuadro.cuadromando.Campo.enlaces;
@@ -12,13 +13,18 @@ import static cuadro.cuadromando.Campo.texto;
 import cuadro.calculo.Agregacion;
 import cuadro.calculo.Frecuencia;
 import cuadro.calculo.Valoracion;
+import cuadro.programas.Lenguaje;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
 /** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
 public enum Ficha {
-    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), KPI("KPI"), PRONOSTICO("PRO");
+    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), AGREGACION("AGR"), KPI("KPI"), PRONOSTICO("PRO"), PROGRAMA("PRG");
+
+    private static final List<String> CODIGO = nombres(Lenguaje.values()).stream().filter(l -> !l.equals(Lenguaje.SIMPLE.name())).toList();
+    /** Lo que puede tener programas que se hacen al guardarlo. */
+    private static final List<String> SOBRE = Stream.concat(Stream.of("", CuadroMando.MEDICION), Stream.of(values()).filter(f -> f != PROGRAMA).map(Enum::name)).toList();
 
     /** Comienzo de los códigos que se crean solos. */
     final String prefijo;
@@ -38,11 +44,13 @@ public enum Ficha {
                     decimal("objetivo"), decimal("minimo"));
             case OBJETIVO -> List.of(enlace("perspectiva", PERSPECTIVA), texto("nombre"), parrafo("descripcion"),
                     decimal("objetivo"), decimal("minimo"));
-            case FORMULA, TENDENCIA -> List.of(texto("nombre"), parrafo("descripcion"),
-                    new Campo("texto", Campo.Clase.PARRAFO, true, List.of(), null));
+            case FORMULA, TENDENCIA -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", nombres(Lenguaje.values())), codigo("texto"));
+            case AGREGACION -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", CODIGO), codigo("texto"));
+            case PROGRAMA -> List.of(texto("nombre"), parrafo("descripcion"), opcion("lenguaje", CODIGO), codigo("texto"),
+                    opcion("momento", List.of("", "ANTES", "DESPUES")).opcional(), opcion("sobre", SOBRE).opcional());
             case KPI -> List.of(enlace("objetivo_estrategico", OBJETIVO), texto("nombre"), parrafo("descripcion"),
                     texto("unidad").opcional(), enlace("formula", FORMULA), enlace("tendencia", TENDENCIA).opcional(),
-                    opcion("agregacion", nombres(Agregacion.values())),
+                    opcion("agregacion", nombres(Agregacion.values())), enlace("agregacion_propia", AGREGACION).opcional(),
                     decimal("maximo"), decimal("objetivo"), decimal("minimo"),
                     opcion("criterio", nombres(Valoracion.Criterio.values())),
                     opcion("comparar_con", List.of("OBJETIVO", "MINIMO")), decimal("margen"),

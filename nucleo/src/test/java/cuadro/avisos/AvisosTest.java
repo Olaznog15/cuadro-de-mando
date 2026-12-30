@@ -22,6 +22,8 @@ import cuadro.cuadromando.Ejemplo;
 import cuadro.cuadromando.Historico;
 import cuadro.cuadromando.Historico.Nivel;
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.seguridad.Usuarios;
 import cuadro.util.ErrorUso;
 import cuadro.util.Textos;
@@ -89,7 +91,7 @@ class AvisosTest {
         }, reloj);
         correo.guardarServidor(new Servidor(true, "smtp.example.org", 587, Seguridad.STARTTLS, "ana", "secreta", "ana@example.org"));
         agenda = new Agenda(base, correo);
-        tareas = new Tareas(base, new Historico(base, new CuadroMando(base)), new Ajustes(base), correo, reloj, () -> Textos.ESPANOL);
+        tareas = new Tareas(base, new Historico(base, new CuadroMando(base, new Programas(base, Interprete.NINGUNO))), new Ajustes(base), correo, Interprete.NINGUNO, reloj, () -> Textos.ESPANOL);
     }
 
     @AfterEach
@@ -214,6 +216,6 @@ class AvisosTest {
 
     private static Tarea aviso(Long id, BigDecimal maximo) {
         return new Tarea(id, "Puntuaciones", Tipo.AVISO_PUNTUACIONES, true, new Cuando(null, 8, 0), Avisar.FALLO, "ana@example.org",
-                new Aviso("eva@example.org, luis@example.org", Frecuencia.ANUAL, null, null, null, Nivel.KPI, null, maximo), null);
+                new Aviso("eva@example.org, luis@example.org", Frecuencia.ANUAL, null, null, null, Nivel.KPI, null, maximo), null, null);
     }
 }

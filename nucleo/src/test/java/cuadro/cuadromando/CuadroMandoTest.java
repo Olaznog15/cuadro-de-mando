@@ -9,6 +9,8 @@ import cuadro.calculo.Frecuencia;
 import cuadro.calculo.Puntuacion.Estado;
 import cuadro.calculo.Valoracion;
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -30,7 +32,7 @@ class CuadroMandoTest {
         base = new Base(carpeta.resolve("prueba.db"));
         Ejemplo.cargarFormula(base);
         Ejemplo.cargarDatos(base);
-        cuadro = new CuadroMando(base);
+        cuadro = new CuadroMando(base, new Programas(base, Interprete.NINGUNO));
     }
 
     @AfterEach
@@ -105,7 +107,7 @@ class CuadroMandoTest {
     void seVuelveAAbrirSinPerderNada() {
         base.close();
         base = new Base(carpeta.resolve("prueba.db"));
-        assertEquals(1, new CuadroMando(base).visiones().size());
+        assertEquals(1, new CuadroMando(base, new Programas(base, Interprete.NINGUNO)).visiones().size());
     }
 
     private static Filtro filtro(Long departamento, Long empleado) {

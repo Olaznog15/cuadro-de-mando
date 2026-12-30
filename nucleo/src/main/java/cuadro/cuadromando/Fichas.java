@@ -1,10 +1,11 @@
 package cuadro.cuadromando;
 
 import cuadro.calculo.ErrorFormula;
-import cuadro.calculo.Expresion;
 import cuadro.calculo.Frecuencia;
 import cuadro.cuadromando.Campo.Clase;
 import cuadro.datos.Base;
+import cuadro.programas.Lenguaje;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -24,13 +25,27 @@ public final class Fichas {
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
 
     private final Base base;
+    private final Programas programas;
+    private final boolean conCodigo;
 
-    public Fichas(Base base) {
+    public Fichas(Base base, Programas programas) {
+        this(base, programas, true);
+    }
+
+    private Fichas(Base base, Programas programas, boolean conCodigo) {
         this.base = base;
+        this.programas = programas;
+        this.conCodigo = conCodigo;
+    }
+
+    /** Las mismas, para quien no puede escribir código porque se ejecuta con los permisos de este equipo. */
+    public Fichas sinCodigo() {
+        return new Fichas(base, programas, false);
     }
 
     /** Cada fila lleva id, código, los campos de la ficha y, si lo tiene, el peso. */
     public List<Map<String, Object>> listar(Ficha ficha) {
+        comprobarPermiso(ficha);
         return base.transaccion(() -> {
             List<Map<String, Object>> filas = base.consultar("SELECT * FROM " + ficha.tabla() + " ORDER BY id", r -> leer(ficha, r));
             for (Campo c : ficha.campos()) {
@@ -57,10 +72,12 @@ public final class Fichas {
     /**
      * @param id null para crear una ficha nueva
      * @param codigo vacío para que se cree solo, o para no cambiarlo
-     * @param valores un valor del tipo que corresponda por cada campo: String, BigDecimal, LocalDate, Boolean, Long o List de Long
+     * @param recibidos un valor del tipo que corresponda por cada campo: String, BigDecimal, LocalDate, Boolean, Long o List de Long
      */
-    public long guardar(Ficha ficha, Long id, String codigo, Map<String, Object> valores) {
+    public long guardar(Ficha ficha, Long id, String codigo, Map<String, Object> recibidos) {
+        comprobarPermiso(ficha);
         return base.transaccion(() -> {
+            Map<String, Object> valores = cambiados(ficha, recibidos, programas.alGuardar("ANTES", ficha.name(), conId(id, recibidos)));
             Map<String, Object> columnas = new LinkedHashMap<>();
             for (Campo c : ficha.campos()) if (c.clase() != Clase.ENLACES) columnas.put(c.nombre(), columna(c, valores));
             comprobar(ficha, valores);
@@ -71,11 +88,13 @@ public final class Fichas {
             if (nuevaEnElGrupo) columnas.put("peso", hermanas(ficha, columnas.get(ficha.padre())).isEmpty() ? CIEN : BigDecimal.ZERO);
             long guardada = id == null ? insertar(ficha, columnas) : actualizar(ficha, id, columnas);
             for (Campo c : ficha.campos()) if (c.clase() == Clase.ENLACES) enlazar(ficha, c, guardada, valores);
+            programas.alGuardar("DESPUES", ficha.name(), conId(guardada, valores));
             return guardada;
         });
     }
 
     public void borrar(Ficha ficha, long id) {
+        comprobarPermiso(ficha);
         try {
             if (base.ejecutar("DELETE FROM " + ficha.tabla() + " WHERE id = ?", id) == 0) throw noExiste();
         } catch (Base.ErrorDatos e) {
@@ -119,13 +138,14 @@ public final class Fichas {
 
     private static Object columna(Campo c, Map<String, Object> valores) {
         Object valor = valores.get(c.nombre());
-        if (valor == null && c.obligatorio()) throw new ErrorUso("Falta «" + c.nombre() + "»");
+        if ((valor == null || valor.equals("")) && c.obligatorio()) throw new ErrorUso("Falta «" + c.nombre() + "»");
         return switch (c.clase()) {
             case CASILLA -> Boolean.TRUE.equals(valor) ? 1 : 0;
-            case TEXTO, PARRAFO -> valor == null ? "" : valor;
+            case TEXTO, PARRAFO, CODIGO -> valor == null ? "" : valor;
             case OPCION -> {
-                if (!c.opciones().contains(valor)) throw new ErrorUso("Opción no válida en «" + c.nombre() + "»");
-                yield valor;
+                Object elegida = valor == null ? "" : valor;
+                if (!c.opciones().contains(elegida)) throw new ErrorUso("Opción no válida en «" + c.nombre() + "»");
+                yield elegida;
             }
             default -> valor;
         };
@@ -200,8 +220,48 @@ public final class Fichas {
         return !base.consultar("SELECT 1 FROM " + ficha.tabla() + " WHERE codigo = ? AND id IS NOT ?", _ -> true, codigo, id).isEmpty();
     }
 
+    private void comprobarPermiso(Ficha ficha) {
+        if (ficha == Ficha.PROGRAMA && !conCodigo) throw sinPermiso();
+    }
+
+    static ErrorUso valorNoValido(String nombre) {
+        return new ErrorUso("Un programa ha puesto un valor no válido en «" + nombre + "»");
+    }
+
+    private static ErrorUso sinPermiso() {
+        return new ErrorUso("Solo quien administra puede escribir código");
+    }
+
+    private static Map<String, Object> conId(Long id, Map<String, Object> valores) {
+        Map<String, Object> todos = new LinkedHashMap<>(valores);
+        todos.put("id", id);
+        return todos;
+    }
+
+    /** Lo que ha cambiado un programa, con el tipo que corresponde a cada campo. */
+    private static Map<String, Object> cambiados(Ficha ficha, Map<String, Object> antes, Map<String, Object> despues) {
+        Map<String, Object> valores = new LinkedHashMap<>(antes);
+        for (Campo c : ficha.campos()) {
+            Object nuevo = despues.get(c.nombre());
+            if (java.util.Objects.equals(nuevo, antes.get(c.nombre()))) continue;
+            try {
+                valores.put(c.nombre(), nuevo == null ? null : switch (c.clase()) {
+                    case DECIMAL -> new BigDecimal(nuevo.toString());
+                    case FECHA -> LocalDate.parse(nuevo.toString());
+                    case CASILLA -> (Boolean) nuevo;
+                    case ENLACE -> new BigDecimal(nuevo.toString()).longValueExact();
+                    case ENLACES -> ((List<?>) nuevo).stream().map(n -> new BigDecimal(n.toString()).longValueExact()).toList();
+                    default -> nuevo.toString();
+                });
+            } catch (RuntimeException e) {
+                throw valorNoValido(c.nombre());
+            }
+        }
+        return valores;
+    }
+
     /** Reglas propias de cada ficha. */
-    private static void comprobar(Ficha ficha, Map<String, Object> v) {
+    private void comprobar(Ficha ficha, Map<String, Object> v) {
         switch (ficha) {
             case KPI -> {
                 ordenados(v, "objetivo", "maximo", "El valor máximo tiene que ser mayor que el objetivo");
@@ -215,12 +275,16 @@ public final class Fichas {
                 if ((v.get("latitud") == null) != (v.get("longitud") == null))
                     throw new ErrorUso("Escribe la latitud y la longitud, o ninguna de las dos");
             }
-            case FORMULA, TENDENCIA -> {
+            case FORMULA, TENDENCIA, AGREGACION, PROGRAMA -> {
+                Lenguaje lenguaje = Lenguaje.valueOf((String) v.get("lenguaje"));
+                if (lenguaje != Lenguaje.SIMPLE && !conCodigo) throw sinPermiso();
                 try {
-                    new Expresion((String) v.get("texto"));
+                    programas.comprobar(lenguaje, (String) v.get("texto"));
                 } catch (ErrorFormula e) {
                     throw new ErrorUso("Fórmula mal escrita. " + e.getMessage());
                 }
+                if ("".equals(v.getOrDefault("momento", "")) != "".equals(v.getOrDefault("sobre", "")))
+                    throw new ErrorUso("Elige el momento y la clase de ficha, o ninguno de los dos");
             }
             case PRONOSTICO -> {
                 for (int i = 1; i <= 3; i++) entre(v, "coeficiente_" + i, -1, 1);

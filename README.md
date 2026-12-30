@@ -17,6 +17,7 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Pronósticos ARIMA de las puntuaciones
 - Consultas SQL guardadas, con gráficos, sobre estos datos o los de otras bases
 - Espacios de trabajo con los paneles que se elijan, incluidas páginas de otras webs
+- Fórmulas, cálculos y programas con código en Groovy, BeanShell, Python o R, con editor y prueba
 - Mapa estratégico y análisis DAFO
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
 - Importación y exportación en CSV de fichas y mediciones
@@ -28,8 +29,8 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 
 ## Qué falta
 
-- OLAP, plantillas de informes, formularios y editor de código
-- Fórmulas y agregaciones con código, e integraciones
+- OLAP, plantillas de informes y formularios
+- Integraciones
 - El resto de idiomas de bamboobsc y los instaladores
 
 ## Ponerlo en marcha
@@ -78,6 +79,13 @@ cerrada se hace una vez al abrirla.
 SQLite y H2 funcionan sin instalar nada. Para las demás, copia el archivo `.jar` de su controlador JDBC en la subcarpeta
 `controladores` de la carpeta de datos. Las consultas solo leen, paran a los 30 segundos y enseñan como mucho 5000 filas. Las
 que usan los datos de esta aplicación no pueden ver contraseñas, notas privadas ni respuestas de evaluaciones.
+
+## Código
+
+Solo quien administra puede escribirlo. Se ejecuta en otro proceso, que se para si una fórmula tarda más de 10 segundos o un
+programa programado más de 10 minutos, pero tiene los permisos de este equipo: usa solo código en el que confíes. Python es la
+versión 2.7 (Jython), como en bamboobsc. Para usar R, copia el archivo `renjin-script-engine` en la subcarpeta `lenguajes` de la
+carpeta de datos; no viene incluido porque su licencia es GPL.
 
 ## Fórmulas simples
 

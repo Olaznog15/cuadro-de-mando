@@ -173,7 +173,7 @@ class ServidorTest {
             assertTrue(textos.containsKey(ficha.name()), ficha.name());
             for (var campo : ficha.campos()) {
                 assertTrue(textos.containsKey("campo_" + campo.nombre()), campo.nombre());
-                for (String opcion : campo.opciones()) assertTrue(opcion.matches("\\d") || textos.containsKey(opcion), opcion);
+                for (String opcion : campo.opciones()) assertTrue(opcion.matches("\\d?") || textos.containsKey(opcion), opcion);
             }
         }
         for (var ajuste : cuadro.cuadromando.Ajustes.Ajuste.values()) assertTrue(textos.containsKey(ajuste.name()), ajuste.name());

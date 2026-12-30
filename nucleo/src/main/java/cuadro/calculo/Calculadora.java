@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Puntuación de los KPI y de los niveles que los agrupan. No guarda estado. */
 public final class Calculadora {
@@ -16,9 +17,13 @@ public final class Calculadora {
 
     /** Las mediciones que fallan se apartan y dejan un aviso; si fallan todas, el resultado es un error. */
     public static Puntuacion kpi(Formula formula, Agregacion agregacion, List<Medicion> mediciones) {
+        return kpi(formula, agregacion.usaFormula(), mediciones, agregacion::aplicar);
+    }
+
+    /** @param resumir recibe los valores que se han podido calcular, al menos uno */
+    public static Puntuacion kpi(Formula formula, boolean usaFormula, List<Medicion> mediciones, Function<List<BigDecimal>, BigDecimal> resumir) {
         if (mediciones.isEmpty()) return Puntuacion.sinDatos();
-        if (!agregacion.usaFormula())
-            return Puntuacion.correcta(BigDecimal.valueOf(mediciones.size()), Puntuacion.CIEN, List.of());
+        if (!usaFormula) return Puntuacion.correcta(BigDecimal.valueOf(mediciones.size()), Puntuacion.CIEN, List.of());
         List<BigDecimal> valores = new ArrayList<>();
         Set<String> avisos = new LinkedHashSet<>();
         for (Medicion m : mediciones) {
@@ -29,8 +34,12 @@ public final class Calculadora {
             }
         }
         if (valores.isEmpty()) return Puntuacion.error(List.copyOf(avisos));
-        return Puntuacion.correcta(agregacion.aplicar(valores), porcentaje(valores.size(), mediciones.size()),
-                List.copyOf(avisos));
+        try {
+            return Puntuacion.correcta(resumir.apply(valores), porcentaje(valores.size(), mediciones.size()), List.copyOf(avisos));
+        } catch (ErrorFormula e) {
+            avisos.add(e.getMessage());
+            return Puntuacion.error(List.copyOf(avisos));
+        }
     }
 
     /**

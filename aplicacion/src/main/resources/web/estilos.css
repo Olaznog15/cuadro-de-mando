@@ -145,3 +145,8 @@ section + section { margin-top: 1.75rem; }
 .espacio .panel .panel { border: 0; padding: 0; }
 .espacio iframe { width: 100%; height: 28rem; border: 0; }
 @media (max-width: 40rem) { .espacio { grid-template-columns: minmax(0, 1fr); } }
+.etiqueta { font-size: .875rem; color: var(--suave); }
+form.ancha > div > textarea { width: 100%; }
+.CodeMirror { height: auto; min-height: 8rem; border: 1px solid #9db0b6; border-radius: .3rem; font-family: ui-monospace, Consolas, monospace; font-size: .875rem; }
+.CodeMirror-focused { outline: 3px solid #58b4c6; outline-offset: 1px; }
+.resultado { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .5rem; }

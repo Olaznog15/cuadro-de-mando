@@ -16,6 +16,8 @@ import cuadro.cuadromando.Estrategia.Posicion;
 import cuadro.cuadromando.Estrategia.Tipo;
 import cuadro.cuadromando.Historico.Nivel;
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -39,7 +41,7 @@ class InformesTest {
         base = new Base(carpeta.resolve("prueba.db"));
         Ejemplo.cargarFormula(base);
         Ejemplo.cargarDatos(base);
-        cuadro = new CuadroMando(base);
+        cuadro = new CuadroMando(base, new Programas(base, Interprete.NINGUNO));
         historico = new Historico(base, cuadro);
     }
 

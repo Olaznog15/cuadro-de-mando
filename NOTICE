@@ -15,11 +15,14 @@ Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/
   licencia Apache 2.0. Contiene partes de d3 con licencia BSD. Los textos están en la carpeta licencias.
 - mundo.json: fronteras de Natural Earth (dominio público), tomadas del paquete world-atlas 2.0.2
   (Copyright 2013-2019 Michael Bostock, licencia ISC, en licencias) y pasadas a GeoJSON.
+- codemirror.js y codemirror.css: CodeMirror 5.65.21 con nueve de sus módulos, unidos en un archivo sin otros cambios.
+  Copyright 2017 Marijn Haverbeke y otros, licencia MIT, en licencias.
 
 Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib:
 - Apache Tomcat, Flowable, SQLite JDBC, Spring, Jackson, MyBatis, Joda-Time, Java UUID Generator, JSpecify,
-  JCL over SLF4J y Apache Commons: licencia Apache 2.0.
+  JCL over SLF4J, Apache Groovy, BeanShell y Apache Commons: licencia Apache 2.0.
 - H2 Database Engine: licencia MPL 2.0 o EPL 1.0. Código fuente en https://github.com/h2database/h2database
 - Angus Mail, Angus Activation, Jakarta Mail y Jakarta Activation: licencia EPL 2.0 o BSD de 3 cláusulas.
   Código fuente en https://github.com/eclipse-ee4j
 - SLF4J: licencia MIT.
+- Jython: licencia PSF 2.0. Contiene otras bibliotecas, con sus licencias dentro del propio archivo.

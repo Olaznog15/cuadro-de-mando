@@ -1,6 +1,5 @@
 package cuadro.cuadromando;
 
-import cuadro.calculo.Agregacion;
 import cuadro.calculo.Puntuacion;
 import cuadro.calculo.Valoracion;
 import java.math.BigDecimal;
@@ -17,7 +16,7 @@ public record Informe(List<String> columnas, Nodo vision) {
             Puntuacion puntuacion, Color color, Valoracion valoracion, Map<String, Periodo> periodos, Detalle detalle, List<Nodo> hijos) {}
 
     /** Datos que no cambian con el periodo. En los niveles que agrupan KPI, los que no se aplican son null. */
-    public record Detalle(String descripcion, BigDecimal maximo, BigDecimal minimo, String formula, Agregacion agregacion,
+    public record Detalle(String descripcion, BigDecimal maximo, BigDecimal minimo, String formula, String agregacion,
             Valoracion.Criterio criterio) {}
 
     public record Periodo(Puntuacion puntuacion, Color color) {}

@@ -7,6 +7,7 @@ import cuadro.cuadromando.Ficha;
 import cuadro.cuadromando.Fichas;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
+import cuadro.seguridad.Permiso;
 import cuadro.seguridad.Usuarios;
 import cuadro.seguridad.Usuarios.Usuario;
 import cuadro.util.ErrorUso;
@@ -30,18 +31,20 @@ final class ApiFichas {
     private final Fichas fichas;
     private final Registro registro;
     private final Usuarios usuarios;
-    private final Csv csv;
+    private final CuadroMando cuadro;
 
     ApiFichas(Base base, Fichas fichas, CuadroMando cuadro, Usuarios usuarios, Registro registro) {
         this.base = base;
         this.fichas = fichas;
         this.registro = registro;
         this.usuarios = usuarios;
-        this.csv = new Csv(base, fichas, cuadro);
+        this.cuadro = cuadro;
     }
 
     /** Además de las filas, devuelve los campos para dibujar el formulario y los nombres a los que enlazan. */
-    Object listar(Datos d) {
+    Object listar(Peticion p) {
+        Datos d = p.datos();
+        Fichas fichas = fichas(p);
         Ficha ficha = d.opcion("tipo", Ficha.class);
         return base.transaccion(() -> {
             Map<String, Object> enlaces = new LinkedHashMap<>();
@@ -60,24 +63,26 @@ final class ApiFichas {
         return Map.of("filas", fichas.listar(Ficha.PRONOSTICO));
     }
 
-    Object guardar(Datos d, Usuario usuario) {
+    Object guardar(Peticion p) {
+        Datos d = p.datos();
         Ficha ficha = d.opcion("tipo", Ficha.class);
         Datos recibidos = d.dentro("valores");
         Map<String, Object> valores = new LinkedHashMap<>();
         for (Campo c : ficha.campos()) valores.put(c.nombre(), valor(c, recibidos));
         return base.transaccion(() -> {
             Long id = d.idOpcional("id");
-            long guardada = fichas.guardar(ficha, id, recibidos.textoLibre("codigo", CODIGO_MAXIMO), valores);
-            registro.anotar(usuario.cuenta(), (id == null ? "CREAR_" : "EDITAR_") + ficha, guardada + " " + valores.get("nombre"));
+            long guardada = fichas(p).guardar(ficha, id, recibidos.textoLibre("codigo", CODIGO_MAXIMO), valores);
+            registro.anotar(p.usuario().cuenta(), (id == null ? "CREAR_" : "EDITAR_") + ficha, guardada + " " + valores.get("nombre"));
             return Map.of("id", guardada);
         });
     }
 
-    Object borrar(Datos d, Usuario usuario) {
+    Object borrar(Peticion p) {
+        Datos d = p.datos();
         Ficha ficha = d.opcion("tipo", Ficha.class);
         return base.transaccion(() -> {
-            fichas.borrar(ficha, d.id("id"));
-            registro.anotar(usuario.cuenta(), "ELIMINAR_" + ficha, String.valueOf(d.id("id")));
+            fichas(p).borrar(ficha, d.id("id"));
+            registro.anotar(p.usuario().cuenta(), "ELIMINAR_" + ficha, String.valueOf(d.id("id")));
             return Map.of();
         });
     }
@@ -97,7 +102,7 @@ final class ApiFichas {
     Object exportar(Peticion p) {
         Datos d = p.datos();
         boolean mediciones = d.texto("tipo").equals(MEDICION);
-        String texto = mediciones ? csv.exportarMediciones(usuarios.vista(p.usuario())::permite) : csv.exportar(d.opcion("tipo", Ficha.class));
+        String texto = mediciones ? csv(p).exportarMediciones(usuarios.vista(p.usuario())::permite) : csv(p).exportar(d.opcion("tipo", Ficha.class));
         return new Archivo(d.texto("tipo").toLowerCase(Locale.ROOT) + ".csv", texto.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -105,10 +110,18 @@ final class ApiFichas {
     Object importar(Peticion p) {
         Datos d = p.datos();
         String texto = texto(p.archivo());
-        var r = d.texto("tipo").equals(MEDICION) ? csv.importarMediciones(texto, usuarios.vista(p.usuario())::comprobar)
-                : csv.importar(d.opcion("tipo", Ficha.class), texto);
+        var r = d.texto("tipo").equals(MEDICION) ? csv(p).importarMediciones(texto, usuarios.vista(p.usuario())::comprobar)
+                : csv(p).importar(d.opcion("tipo", Ficha.class), texto);
         if (r.guardadas() > 0) registro.anotar(p.usuario().cuenta(), "IMPORTAR_" + d.texto("tipo"), String.valueOf(r.guardadas()));
         return r;
+    }
+
+    private Fichas fichas(Peticion p) {
+        return p.usuario().permisos().contains(Permiso.ADMINISTRAR) ? fichas : fichas.sinCodigo();
+    }
+
+    private Csv csv(Peticion p) {
+        return new Csv(base, fichas(p), cuadro);
     }
 
     private static String texto(byte[] archivo) {
@@ -122,11 +135,11 @@ final class ApiFichas {
     private static Object valor(Campo c, Datos d) {
         return switch (c.clase()) {
             case TEXTO -> c.obligatorio() ? noVacio(c, d, TEXTO_MAXIMO) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
-            case PARRAFO -> c.obligatorio() ? noVacio(c, d, PARRAFO_MAXIMO) : d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
+            case PARRAFO, CODIGO -> c.obligatorio() ? noVacio(c, d, PARRAFO_MAXIMO) : d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
             case DECIMAL -> c.obligatorio() ? d.numero(c.nombre()) : d.numeroOpcional(c.nombre());
             case FECHA -> d.fecha(c.nombre());
             case CASILLA -> d.si(c.nombre());
-            case OPCION -> d.texto(c.nombre());
+            case OPCION -> c.obligatorio() ? d.texto(c.nombre()) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
             case ENLACE -> {
                 if (c.obligatorio()) d.id(c.nombre()); // avisa si falta
                 yield d.idOpcional(c.nombre());

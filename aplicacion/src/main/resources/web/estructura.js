@@ -1,4 +1,4 @@
-import { avisar, formulario, intentar, pedir, principal, t } from './comun.js';
+import { avisar, formulario, intentar, pedir, principal, puede, t } from './comun.js';
 import { verCsv } from './csv.js';
 import { boton, el } from './dom.js';
 import { editar, tabla } from './fichas.js';
@@ -13,8 +13,9 @@ export async function verEstructura() {
       boton(t('crear_de', t('VISION')), { onclick: () => intentar(() => editar('VISION', null, verEstructura)) })),
     ...filas[0].map(vision => elemento(filas, 0, vision)),
     ...(filas[0].length ? [] : [el('p', { class: 'nota' }, t('vacio'))]),
-    await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'texto'], verEstructura),
-    await tabla('TENDENCIA', 'formulas_tendencia', ['codigo', 'nombre', 'texto'], verEstructura), verCsv(verEstructura));
+    await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura),
+    puede('ADMINISTRAR') ? await tabla('AGREGACION', 'agregaciones', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura) : '',
+    await tabla('TENDENCIA', 'formulas_tendencia', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura), verCsv(verEstructura));
 }
 
 function elemento(filas, nivel, fila) {

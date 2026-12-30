@@ -1,4 +1,5 @@
 import { avisar, elegir, formulario, intentar, pedir, principal, t } from './comun.js';
+import { editorCodigo } from './codigo.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 
 const ANIO = new Date().getFullYear();
@@ -8,12 +9,14 @@ const INICIALES = {
 };
 
 /** Dibuja el control que corresponde a un campo de la ficha. */
-function control(c, valor, enlaces) {
+function control(c, valor, enlaces, tipo) {
   const nombre = t('campo_' + c.nombre);
   const base = { name: c.nombre, required: c.obligatorio };
   switch (c.clase) {
     case 'PARRAFO':
       return el('label', {}, nombre, el('textarea', { ...base, rows: 4 }, valor ?? ''));
+    case 'CODIGO':
+      return editorCodigo(tipo, t(['FORMULA', 'TENDENCIA'].includes(tipo) ? 'campo_texto' : 'codigo_programa'), c.nombre, valor);
     case 'DECIMAL':
       return campo(nombre, { ...base, value: valor, inputmode: 'decimal' });
     case 'FECHA':
@@ -21,7 +24,7 @@ function control(c, valor, enlaces) {
     case 'CASILLA':
       return casilla(nombre, { name: c.nombre, checked: Boolean(valor) });
     case 'OPCION':
-      return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o)]), valor);
+      return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o || 'ninguno')]), valor ?? '');
     case 'ENLACE':
       return lista(nombre, c.nombre, [...(c.obligatorio ? [] : [['', t('ninguno')]]), ...elegir(enlaces[c.destino])], String(valor ?? ''));
     case 'ENLACES':
@@ -57,7 +60,7 @@ export async function editar(tipo, fila, volver, valores = {}) {
       await volver();
     },
     campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico_codigo') }),
-    campos.map(c => control(c, datos[c.nombre], enlaces)),
+    campos.map(c => control(c, datos[c.nombre], enlaces, tipo)),
     el('div', { class: 'acciones' }, boton(t('guardar')),
       boton(t('cancelar'), { type: 'button', class: 'discreto', onclick: () => intentar(volver) }),
       fila ? boton(t('eliminar'), {
@@ -106,6 +109,7 @@ export async function tabla(tipo, titulo, columnas, volver) {
   const { filas, campos, enlaces } = await pedir('fichas?tipo=' + tipo);
   const mostrar = (fila, nombre) => {
     const c = campos.find(x => x.nombre === nombre);
+    if (c?.clase === 'OPCION' && fila[nombre]) return t(fila[nombre]);
     if (c?.clase !== 'ENLACES') return fila[nombre] ?? '';
     return fila[nombre].map(id => enlaces[c.destino].find(o => o.id === id).nombre).join(', ');
   };

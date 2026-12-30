@@ -14,7 +14,7 @@ public enum Agregacion {
     }
 
     /** @param valores al menos uno */
-    BigDecimal aplicar(List<BigDecimal> valores) {
+    public BigDecimal aplicar(List<BigDecimal> valores) {
         return switch (this) {
             case AVG_001 -> media(valores);
             case AVG_002 -> media(distintos(valores));

@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cuadro</groupId><artifactId>cuadro-de-mando</artifactId><version>0.1.0</version></parent>
+  <artifactId>codigo</artifactId>
+  <dependencies>
+    <dependency><groupId>cuadro</groupId><artifactId>nucleo</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.apache.groovy</groupId><artifactId>groovy</artifactId></dependency>
+    <dependency><groupId>org.apache.groovy</groupId><artifactId>groovy-json</artifactId><scope>runtime</scope></dependency>
+    <dependency><groupId>org.apache.groovy</groupId><artifactId>groovy-sql</artifactId><scope>runtime</scope></dependency>
+    <dependency><groupId>org.apache.groovy</groupId><artifactId>groovy-xml</artifactId><scope>runtime</scope></dependency>
+    <dependency><groupId>org.apache-extras.beanshell</groupId><artifactId>bsh</artifactId></dependency>
+    <dependency><groupId>org.python</groupId><artifactId>jython-standalone</artifactId></dependency>
+  </dependencies>
+</project>

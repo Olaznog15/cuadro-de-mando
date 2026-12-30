@@ -3,16 +3,20 @@ package cuadro.web;
 import cuadro.avisos.Agenda;
 import cuadro.avisos.Correo;
 import cuadro.avisos.Tareas;
+import cuadro.codigo.ProcesoAparte;
 import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Ajustes;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.Espacios;
+import cuadro.cuadromando.Fichas;
 import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
 import cuadro.flowable.MotorFlowable;
 import cuadro.procesos.Aprobaciones;
 import cuadro.procesos.Motor;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.seguridad.Usuarios;
 import cuadro.smtp.CarteroSmtp;
 import jakarta.servlet.SessionTrackingMode;
@@ -20,6 +24,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -38,11 +43,16 @@ import org.apache.tomcat.util.http.Rfc6265CookieProcessor;
 public final class Servidor implements AutoCloseable {
     private static final int MINUTOS_SESION = 30;
     private static final int SEGUNDOS_TAREAS = 60;
+    private static final Duration LIMITE_FORMULAS = Duration.ofSeconds(10);
+    private static final Duration LIMITE_TAREAS = Duration.ofMinutes(10);
 
     private final Tomcat tomcat = new Tomcat();
     private final Base base;
     private final Motor motor;
     private final Consultas consultas;
+    /** Uno para lo que alguien espera viendo la pantalla y otro para lo que tarda. */
+    private final Interprete formulas;
+    private final Interprete tareasConCodigo;
     private final ScheduledExecutorService segundoPlano = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
     private boolean cerrado;
 
@@ -51,6 +61,9 @@ public final class Servidor implements AutoCloseable {
         base = new Base(datos.resolve("cuadro.db"));
         motor = new MotorFlowable(datos.resolve("procesos"));
         consultas = new Consultas(base, datos.resolve("controladores"));
+        Path lenguajes = datos.resolve("lenguajes");
+        formulas = new ProcesoAparte(datos.resolve("cuadro.db"), lenguajes, LIMITE_FORMULAS);
+        tareasConCodigo = new ProcesoAparte(datos.resolve("cuadro.db"), lenguajes, LIMITE_TAREAS);
         Clock local = reloj.withZone(ZoneId.systemDefault());
         try {
             tomcat.setBaseDir(Files.createTempDirectory("cuadro-tomcat").toString());
@@ -65,15 +78,17 @@ public final class Servidor implements AutoCloseable {
             cookies.setSameSiteCookies("strict");
             contexto.setCookieProcessor(cookies);
             ponerFiltro(contexto, new FiltroSeguridad());
-            CuadroMando cuadro = new CuadroMando(base);
+            Programas programas = new Programas(base, formulas);
+            CuadroMando cuadro = new CuadroMando(base, programas);
             Historico historico = new Historico(base, cuadro);
             Usuarios usuarios = new Usuarios(base, reloj);
             Registro registro = new Registro(base, reloj);
             Correo correo = new Correo(base, new CarteroSmtp(), reloj);
             Ajustes ajustes = new Ajustes(base);
-            Tareas tareas = new Tareas(base, historico, ajustes, correo, local, ajustes::textos);
+            Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, local, ajustes::textos);
             Agenda agenda = new Agenda(base, correo);
-            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, cuadro, historico, registro, List.of(
+            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, new Fichas(base, programas), cuadro, historico, registro, List.of(
+                    new ApiProgramas(programas, registro).rutas(),
                     new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
                     new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas(),
                     new ApiConsultas(consultas, new Espacios(base), registro).rutas()))).addMapping("/api/*");
@@ -111,6 +126,8 @@ public final class Servidor implements AutoCloseable {
         } catch (LifecycleException e) {
             System.err.println("Al cerrar el servidor: " + e.getMessage());
         } finally {
+            formulas.close();
+            tareasConCodigo.close();
             consultas.close();
             motor.close();
             base.close();

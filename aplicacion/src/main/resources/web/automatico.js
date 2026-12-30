@@ -1,9 +1,10 @@
 import { accion, avisar, conPestanas, elegir, eliminar, formulario, FRECUENCIAS, grupo, intentar, marcadas, momento, pedir, t, tabla, texto, traducir } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
+import { tabla as tablaFichas } from './fichas.js';
 import { lugar } from './filtro.js';
 import { idioma } from './idioma.js';
 
-export const verAutomatico = conPestanas('automatico', { tareas: verTareas, correo: verCorreo, procesos: verProcesos });
+export const verAutomatico = conPestanas('automatico', { tareas: verTareas, programas: verProgramas, correo: verCorreo, procesos: verProcesos });
 
 const DIAS = Array.from({ length: 7 }, (_, i) => [String(i + 1), new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, i + 1)))]);
 const cifras = n => Array.from({ length: n }, (_, i) => [String(i), String(i).padStart(2, '0')]);
@@ -22,18 +23,31 @@ async function verTareas(contenido) {
       }), ' ', accion('editar_', () => editarTarea(contenido, x, datos, volver)))))));
 }
 
+async function verProgramas(contenido) {
+  contenido.replaceChildren(el('p', { class: 'nota' }, t('programas_nota')),
+    await tablaFichas('PROGRAMA', 'programas', ['codigo', 'nombre', 'lenguaje', 'momento', 'sobre'], verAutomatico));
+}
+
 async function editarTarea(contenido, tarea, { tipos, avisar: modos }, volver) {
   const opciones = await pedir('opciones');
+  const { filas: programas } = await pedir('fichas?tipo=PROGRAMA');
   const x = tarea ?? { nombre: '', tipo: 'AVISO_PUNTUACIONES', activa: true, cuando: { hora: 8, minuto: 0 }, avisar: 'FALLO', contacto: '', aviso: { frecuencia: 'ANUAL', para: '' } };
   const a = x.aviso;
   const todos = lista => [['', t('todos')], ...lista];
-  const extra = el('fieldset', {}, el('legend', {}, t('que_puntuaciones')), campo(t('para'), { name: 'para', value: a.para, required: false, maxlength: 500 }),
+  const para = campo(t('para'), { name: 'para', value: a.para, required: false, maxlength: 500 });
+  const programa = lista(t('PROGRAMA'), 'programa', [['', t('ninguno')], ...elegir(programas)], String(x.programa ?? ''));
+  const extra = el('fieldset', {}, el('legend', {}, t('que_puntuaciones')),
     lista(t('vision'), 'vision', todos(elegir(opciones.visiones)), String(a.vision ?? '')),
     lista(t('nivel'), 'nivel', todos(['VISION', 'PERSPECTIVA', 'OBJETIVO', 'KPI'].map(n => [n, t('TITULO_' + n)])), a.nivel ?? ''),
     lista(t('frecuencia'), 'frecuencia', FRECUENCIAS, a.frecuencia), ...lugar(opciones, String(a.departamento ?? ''), String(a.empleado ?? '')),
     campo(t('puntuacion_desde'), { name: 'minimo', value: a.minimo ?? '', inputmode: 'decimal', required: false }), campo(t('puntuacion_hasta'), { name: 'maximo', value: a.maximo ?? '', inputmode: 'decimal', required: false }));
   const tipo = lista(t('tipo'), 'tipo', tipos.map(n => [n, t(n)]), x.tipo);
-  const mostrar = () => { extra.hidden = tipo.querySelector('select').value !== 'AVISO_PUNTUACIONES'; };
+  const mostrar = () => {
+    const elegido = tipo.querySelector('select').value;
+    extra.hidden = elegido !== 'AVISO_PUNTUACIONES';
+    programa.hidden = elegido !== 'PROGRAMA';
+    para.hidden = elegido === 'HISTORICO';
+  };
   tipo.addEventListener('change', mostrar);
   mostrar();
   const historial = el('section');
@@ -43,7 +57,7 @@ async function editarTarea(contenido, tarea, { tipos, avisar: modos }, volver) {
     await volver();
   }, campo(t('nombre'), { name: 'nombre', value: x.nombre, maxlength: 100 }), tipo, casilla(t('activa'), { name: 'activa', checked: x.activa }),
   el('fieldset', {}, el('legend', {}, t('cuando')), lista(t('dia'), 'dia', todos(DIAS), String(x.cuando.dia ?? '')), lista(t('hora'), 'hora', todos(cifras(24)), String(x.cuando.hora ?? '')), lista(t('minuto'), 'minuto', todos(cifras(60)), String(x.cuando.minuto ?? ''))),
-  extra, el('fieldset', {}, el('legend', {}, t('como_ha_ido')), lista(t('avisar'), 'avisar', modos.map(m => [m, t('avisar_' + m)]), x.avisar), campo(t('avisar_a'), { name: 'contacto', value: x.contacto, required: false, maxlength: 500 })),
+  programa, para, extra, el('fieldset', {}, el('legend', {}, t('como_ha_ido')), lista(t('avisar'), 'avisar', modos.map(m => [m, t('avisar_' + m)]), x.avisar), campo(t('avisar_a'), { name: 'contacto', value: x.contacto, required: false, maxlength: 500 })),
   el('div', { class: 'acciones' }, boton(t('guardar')), accion('cancelar', volver), tarea ? eliminar(x.nombre, async () => {
     await pedir('tareas/borrar', { id: tarea.id });
     await volver();

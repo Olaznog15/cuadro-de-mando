@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cuadro.calculo.Frecuencia;
 import cuadro.datos.Base;
+import cuadro.programas.Interprete;
+import cuadro.programas.Programas;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -31,7 +33,7 @@ class FichasTest {
         base = new Base(carpeta.resolve("prueba.db"));
         Ejemplo.cargarFormula(base);
         Ejemplo.cargarDatos(base);
-        fichas = new Fichas(base);
+        fichas = new Fichas(base, new Programas(base, Interprete.NINGUNO));
     }
 
     @AfterEach
@@ -40,7 +42,7 @@ class FichasTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Ficha.class, names = {"EMPLEADO", "TENDENCIA"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = Ficha.class, names = {"EMPLEADO", "TENDENCIA", "AGREGACION", "PROGRAMA"}, mode = EnumSource.Mode.EXCLUDE)
     void guardarSinCambiosDejaTodoIgual(Ficha ficha) {
         var antes = fichas.listar(ficha);
         assertFalse(antes.isEmpty());
@@ -54,7 +56,7 @@ class FichasTest {
         long perspectiva = crear(Ficha.PERSPECTIVA, Map.of("vision", vision, "nombre", "P", "objetivo", n("100"), "minimo", n("50")));
         long objetivo = crear(Ficha.OBJETIVO, Map.of("perspectiva", perspectiva, "nombre", "O", "objetivo", n("100"), "minimo", n("50")));
         long kpi = crear(Ficha.KPI, kpi(objetivo));
-        CuadroMando cuadro = new CuadroMando(base);
+        CuadroMando cuadro = new CuadroMando(base, new Programas(base, Interprete.NINGUNO));
         LocalDate dia = LocalDate.of(2026, 1, 1);
         cuadro.medir(kpi, Frecuencia.ANUAL, dia, 2L, null, n("80"), n("60"));
         assertThrows(ErrorUso.class, () -> cuadro.medir(kpi, Frecuencia.ANUAL, dia, 3L, null, n("80"), n("60")));
@@ -88,7 +90,7 @@ class FichasTest {
         kpi.put("activo", false);
         fichas.guardar(Ficha.KPI, 3L, "", kpi);
         fichas.repartirPesos(Ficha.KPI, 2, Map.of(2L, n("100")));
-        var informe = new CuadroMando(base).informe(1, new Filtro(Frecuencia.ANUAL, LocalDate.of(2014, 1, 1), LocalDate.of(2021, 1, 1), null, null));
+        var informe = new CuadroMando(base, new Programas(base, Interprete.NINGUNO)).informe(1, new Filtro(Frecuencia.ANUAL, LocalDate.of(2014, 1, 1), LocalDate.of(2021, 1, 1), null, null));
         assertEquals(1, informe.vision().hijos().getFirst().hijos().get(1).hijos().size());
     }
 
@@ -97,7 +99,7 @@ class FichasTest {
         Map<String, Object> kpi = new HashMap<>(fila(Ficha.KPI, 1));
         kpi.put("por_departamento", false);
         fichas.guardar(Ficha.KPI, 1L, "", kpi);
-        CuadroMando cuadro = new CuadroMando(base);
+        CuadroMando cuadro = new CuadroMando(base, new Programas(base, Interprete.NINGUNO));
         assertThrows(ErrorUso.class, () -> cuadro.medir(1, Frecuencia.MES, LocalDate.of(2026, 1, 1), 2L, null, n("1"), n("1")));
         assertTrue(cuadro.kpis().stream().filter(k -> k.id() == 1).findFirst().orElseThrow().departamentos().isEmpty());
     }

@@ -88,7 +88,7 @@ final class ApiAvisos {
         Tarea t = new Tarea(d.idOpcional("id"), d.textoLibre("nombre", NOMBRE_MAXIMO), d.opcion("tipo", Tipo.class), d.si("activa"),
                 new Cuando(entre(d, "dia", 1, 7), entre(d, "hora", 0, 23), entre(d, "minuto", 0, 59)), d.opcion("avisar", Avisar.class), d.textoLibre("contacto", DIRECCIONES_MAXIMO),
                 new Aviso(d.textoLibre("para", DIRECCIONES_MAXIMO), d.opcion("frecuencia", Frecuencia.class), d.idOpcional("departamento"), d.idOpcional("empleado"),
-                        d.idOpcional("vision"), d.opcionOpcional("nivel", Nivel.class), d.numeroOpcional("minimo"), d.numeroOpcional("maximo")), null);
+                        d.idOpcional("vision"), d.opcionOpcional("nivel", Nivel.class), d.numeroOpcional("minimo"), d.numeroOpcional("maximo")), d.idOpcional("programa"), null);
         return cambiar(p, "GUARDAR_TAREA", t.nombre(), () -> tareas.guardar(t));
     }
 

@@ -10,6 +10,7 @@ import cuadro.cuadromando.Fichas;
 import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
+import cuadro.programas.Programas;
 import cuadro.seguridad.Permiso;
 import cuadro.seguridad.Usuarios;
 import cuadro.seguridad.Usuarios.Usuario;
@@ -51,12 +52,12 @@ final class Api extends HttpServlet {
     private final transient Map<String, Ruta> rutas;
 
     /** @param partes rutas de otras partes de la aplicación */
-    Api(Base base, Usuarios usuarios, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
+    Api(Base base, Usuarios usuarios, Fichas guardadas, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
         this.base = base;
         this.usuarios = usuarios;
         this.cuadro = cuadro;
         this.registro = registro;
-        ApiFichas fichas = new ApiFichas(base, new Fichas(base), cuadro, usuarios, registro);
+        ApiFichas fichas = new ApiFichas(base, guardadas, cuadro, usuarios, registro);
         ApiInformes informes = new ApiInformes(base, usuarios, cuadro, historico, registro);
         ApiUsuarios cuentas = new ApiUsuarios(base, usuarios, cuadro, registro);
         this.rutas = new HashMap<>(Map.ofEntries(
@@ -81,9 +82,9 @@ final class Api extends HttpServlet {
                 Map.entry("POST /ajustes", new Ruta(Permiso.ADMINISTRAR, informes::guardarAjustes)),
                 Map.entry("POST /colores", new Ruta(Permiso.ADMINISTRAR, informes::guardarColores)),
                 Map.entry("POST /mediciones", new Ruta(Permiso.MEDIR, this::medir)),
-                Map.entry("GET /fichas", new Ruta(Permiso.EDITAR, p -> fichas.listar(p.datos()))),
-                Map.entry("POST /fichas", new Ruta(Permiso.EDITAR, p -> fichas.guardar(p.datos(), p.usuario()))),
-                Map.entry("POST /fichas/borrar", new Ruta(Permiso.EDITAR, p -> fichas.borrar(p.datos(), p.usuario()))),
+                Map.entry("GET /fichas", new Ruta(Permiso.EDITAR, fichas::listar)),
+                Map.entry("POST /fichas", new Ruta(Permiso.EDITAR, fichas::guardar)),
+                Map.entry("POST /fichas/borrar", new Ruta(Permiso.EDITAR, fichas::borrar)),
                 Map.entry("GET /csv", new Ruta(Permiso.EDITAR, fichas::exportar)),
                 Map.entry("POST /csv", new Ruta(Permiso.EDITAR, fichas::importar)),
                 Map.entry("GET /pronosticos", new Ruta(Permiso.VER, fichas::pronosticos)),
@@ -133,7 +134,9 @@ final class Api extends HttpServlet {
             if (usuario == null) throw new SinAcceso(HttpServletResponse.SC_UNAUTHORIZED);
             if (!usuario.permisos().contains(ruta.permiso())) throw new SinAcceso(HttpServletResponse.SC_FORBIDDEN);
         }
-        return ruta.accion().apply(new Peticion(pet, leer(pet), usuario));
+        Peticion peticion = new Peticion(pet, leer(pet), usuario);
+        if (usuario == null) return ruta.accion().apply(peticion);
+        return ScopedValue.where(Programas.USUARIO, usuario.cuenta()).call(() -> ruta.accion().apply(peticion));
     }
 
     private static Datos leer(HttpServletRequest pet) throws IOException {

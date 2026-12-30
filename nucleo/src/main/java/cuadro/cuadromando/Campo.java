@@ -9,7 +9,7 @@ import java.util.List;
  * @param destino ficha a la que apunta, solo en ENLACE y ENLACES
  */
 public record Campo(String nombre, Clase clase, boolean obligatorio, List<String> opciones, Ficha destino) {
-    public enum Clase { TEXTO, PARRAFO, DECIMAL, FECHA, CASILLA, OPCION, ENLACE, ENLACES }
+    public enum Clase { TEXTO, PARRAFO, CODIGO, DECIMAL, FECHA, CASILLA, OPCION, ENLACE, ENLACES }
 
     static Campo texto(String nombre) {
         return new Campo(nombre, Clase.TEXTO, true, List.of(), null);
@@ -17,6 +17,10 @@ public record Campo(String nombre, Clase clase, boolean obligatorio, List<String
 
     static Campo parrafo(String nombre) {
         return new Campo(nombre, Clase.PARRAFO, false, List.of(), null);
+    }
+
+    static Campo codigo(String nombre) {
+        return new Campo(nombre, Clase.CODIGO, true, List.of(), null);
     }
 
     static Campo decimal(String nombre) {
