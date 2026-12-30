@@ -1,0 +1,94 @@
+import { avisar, elegir, formulario, intentar, pedir, principal, t } from './comun.js';
+import { boton, campo, casilla, el, lista } from './dom.js';
+
+const INICIALES = { margen: '0', activo: true, por_departamento: true, por_empleado: true };
+
+/** Dibuja el control que corresponde a un campo de la ficha. */
+function control(c, valor, enlaces) {
+  const nombre = t('campo_' + c.nombre);
+  const base = { name: c.nombre, required: c.obligatorio };
+  switch (c.clase) {
+    case 'PARRAFO':
+      return el('label', {}, nombre, el('textarea', { ...base, rows: 4 }, valor ?? ''));
+    case 'DECIMAL':
+      return campo(nombre, { ...base, value: valor, inputmode: 'decimal' });
+    case 'CASILLA':
+      return casilla(nombre, { name: c.nombre, checked: Boolean(valor) });
+    case 'OPCION':
+      return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o)]), valor);
+    case 'ENLACE':
+      return lista(nombre, c.nombre, elegir(enlaces[c.destino]), String(valor));
+    case 'ENLACES':
+      return enlaces[c.destino].length ? el('fieldset', { 'data-enlaces': c.nombre }, el('legend', {}, nombre),
+        elegir(enlaces[c.destino]).map(([id, n]) => casilla(n, { value: id, checked: (valor ?? []).includes(Number(id)) }))) : null;
+    default:
+      return campo(nombre, { ...base, value: valor });
+  }
+}
+
+/**
+ * Abre el formulario de una ficha.
+ * @param fila null para crear una nueva
+ * @param valores valores ya decididos al crear, por ejemplo a qué perspectiva pertenece
+ * @param volver función que redibuja la pantalla anterior
+ */
+export async function editar(tipo, fila, volver, valores = {}) {
+  const { campos, enlaces } = await pedir('fichas?tipo=' + tipo);
+  const datos = fila ?? { ...INICIALES, ...valores };
+  // Un elemento no puede depender de sí mismo.
+  if (fila && enlaces[tipo]) enlaces[tipo] = enlaces[tipo].filter(o => o.id !== fila.id);
+  const falta = campos.find(c => c.clase === 'ENLACE' && !enlaces[c.destino].length);
+  if (falta) {
+    avisar(t('crear_antes', t('campo_' + falta.nombre)), true);
+    return;
+  }
+  principal.replaceChildren(el('h1', {}, t(fila ? 'editar_' : 'crear_') + ' ' + t(tipo)),
+    formulario({ class: 'columna ancha' }, async (recibidos, form) => {
+      for (const grupo of form.querySelectorAll('[data-enlaces]'))
+        recibidos[grupo.dataset.enlaces] = [...grupo.querySelectorAll(':checked')].map(c => c.value);
+      await pedir('fichas', { tipo, id: fila?.id, valores: recibidos });
+      avisar(t('guardado'));
+      await volver();
+    },
+    campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico') }),
+    campos.map(c => control(c, datos[c.nombre], enlaces)),
+    el('div', { class: 'acciones' }, boton(t('guardar')),
+      boton(t('cancelar'), { type: 'button', class: 'discreto', onclick: () => intentar(volver) }),
+      fila ? boton(t('eliminar'), {
+        type: 'button', class: 'peligro',
+        onclick: () => intentar(async () => {
+          if (!confirm(t(tipo === 'KPI' ? 'confirmar_kpi' : 'confirmar', fila.nombre))) return;
+          await pedir('fichas/borrar', { tipo, id: fila.id });
+          avisar(t('eliminado'));
+          await volver();
+        }),
+      }) : null)));
+  scrollTo(0, 0);
+}
+
+/** Lista de fichas con botones para crear y editar. */
+export async function tabla(tipo, titulo, columnas, volver) {
+  const { filas, campos, enlaces } = await pedir('fichas?tipo=' + tipo);
+  const mostrar = (fila, nombre) => {
+    const c = campos.find(x => x.nombre === nombre);
+    if (c?.clase !== 'ENLACES') return fila[nombre] ?? '';
+    return fila[nombre].map(id => enlaces[c.destino].find(o => o.id === id).nombre).join(', ');
+  };
+  return el('section', {},
+    el('div', { class: 'titulo' }, el('h2', {}, t(titulo)),
+      boton(t('crear_') + ' ' + t(tipo), { onclick: () => intentar(() => editar(tipo, null, volver)) })),
+    filas.length ? el('div', { class: 'tabla' }, el('table', {},
+      el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t('campo_' + c))), el('th', {}))),
+      el('tbody', {}, filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
+        el('td', {}, boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_') + ' ' + f.nombre, onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
+      :
+      el('p', { class: 'nota' }, t('vacio')));
+}
+
+export async function verOrganizacion() {
+  const partes = [
+    await tabla('DEPARTAMENTO', 'departamentos', ['codigo', 'nombre', 'superior', 'direccion'], verOrganizacion),
+    await tabla('EMPLEADO', 'empleados', ['codigo', 'nombre', 'cargo', 'departamento', 'superior'], verOrganizacion),
+  ];
+  principal.replaceChildren(el('h1', {}, t('organizacion')), ...partes);
+}

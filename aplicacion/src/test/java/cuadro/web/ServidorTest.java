@@ -61,6 +61,8 @@ class ServidorTest {
         assertEquals(200, pedir(eva, INFORME).statusCode());
         assertEquals(403, pedir(eva, "usuarios").statusCode());
         assertEquals(403, enviar(eva, "mediciones", Map.of()).statusCode());
+        assertEquals(403, pedir(eva, "fichas?tipo=KPI").statusCode());
+        assertEquals(403, enviar(eva, "fichas", Map.of()).statusCode());
         assertEquals(200, enviar(ana, "usuarios/activar", Map.of("id", 2, "activo", false)).statusCode());
         assertEquals(401, pedir(eva, INFORME).statusCode(), "desactivar cierra la sesión abierta");
     }
@@ -73,6 +75,23 @@ class ServidorTest {
         var mal = enviar(ana, "mediciones", Map.of("kpi", "1", "frecuencia", "MES", "fecha", "2026-02-31", "objetivo", "1", "real", "1"));
         assertEquals(400, mal.statusCode());
         assertTrue(mal.body().contains("Fecha no válida"));
+    }
+
+    @Test
+    void creaYEditaFichas() throws Exception {
+        var creada = enviar(ana, "fichas", Map.of("tipo", "PERSPECTIVA", "valores",
+                Map.of("vision", "1", "nombre", "<b>Nueva</b>", "objetivo", "100", "minimo", "12,5")));
+        assertEquals("{\"id\":5}", creada.body());
+        assertTrue(pedir(ana, "fichas?tipo=PERSPECTIVA").body().contains("\"minimo\":12.5,\"peso\":0"));
+        assertEquals(400, enviar(ana, "pesos", Map.of("tipo", "PERSPECTIVA", "padre", 1, "pesos", Map.of("5", "100"))).statusCode());
+        assertEquals(200, enviar(ana, "pesos", Map.of("tipo", "PERSPECTIVA", "padre", 1, "pesos",
+                Map.of("1", "20", "2", "20", "3", "20", "4", "20", "5", "20"))).statusCode());
+        assertEquals(200, enviar(ana, "fichas/borrar", Map.of("tipo", "PERSPECTIVA", "id", 5)).statusCode());
+        var enUso = enviar(ana, "fichas/borrar", Map.of("tipo", "PERSPECTIVA", "id", 1));
+        assertEquals(400, enUso.statusCode());
+        assertTrue(enUso.body().contains("dependen"), enUso.body());
+        assertEquals(400, enviar(ana, "fichas", Map.of("tipo", "OTRA", "valores", Map.of())).statusCode());
+        assertEquals(400, enviar(ana, "fichas", Map.of("tipo", "VISION", "valores", Map.of("nombre", " "))).statusCode());
     }
 
     @Test
@@ -97,6 +116,22 @@ class ServidorTest {
     void laCookieNoSePuedeLeerDesdeJavaScript() throws Exception {
         String cookie = enviar(navegador(), "entrar", Map.of("cuenta", "ana", "clave", CLAVE)).headers().firstValue("Set-Cookie").orElseThrow();
         assertTrue(cookie.contains("HttpOnly") && cookie.contains("SameSite=Strict"), cookie);
+    }
+
+    @Test
+    void laInterfazNoUsaTextosSinTraducir() throws Exception {
+        var textos = Json.leerObjeto(cuadro.datos.Base.leerRecurso("/web/textos/es.json"));
+        for (var ficha : cuadro.cuadromando.Ficha.values()) {
+            assertTrue(textos.containsKey(ficha.name()), ficha.name());
+            for (var campo : ficha.campos()) {
+                assertTrue(textos.containsKey("campo_" + campo.nombre()), campo.nombre());
+                for (String opcion : campo.opciones()) assertTrue(textos.containsKey(opcion), opcion);
+            }
+        }
+        for (String archivo : new String[] {"acceso", "app", "cuadro", "estructura", "fichas", "medir", "usuarios"}) {
+            var usos = java.util.regex.Pattern.compile("\\bt\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
+            while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
+        }
     }
 
     @Test

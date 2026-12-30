@@ -1,0 +1,46 @@
+package cuadro.cuadromando;
+
+import java.util.List;
+
+/**
+ * Un dato editable de una ficha. La interfaz dibuja el formulario a partir de esta definición.
+ *
+ * @param opciones valores admitidos, solo en OPCION
+ * @param destino ficha a la que apunta, solo en ENLACE y ENLACES
+ */
+public record Campo(String nombre, Clase clase, boolean obligatorio, List<String> opciones, Ficha destino) {
+    public enum Clase { TEXTO, PARRAFO, DECIMAL, CASILLA, OPCION, ENLACE, ENLACES }
+
+    static Campo texto(String nombre) {
+        return new Campo(nombre, Clase.TEXTO, true, List.of(), null);
+    }
+
+    static Campo parrafo(String nombre) {
+        return new Campo(nombre, Clase.PARRAFO, false, List.of(), null);
+    }
+
+    static Campo decimal(String nombre) {
+        return new Campo(nombre, Clase.DECIMAL, true, List.of(), null);
+    }
+
+    static Campo casilla(String nombre) {
+        return new Campo(nombre, Clase.CASILLA, false, List.of(), null);
+    }
+
+    static Campo opcion(String nombre, List<String> opciones) {
+        return new Campo(nombre, Clase.OPCION, true, opciones, null);
+    }
+
+    static Campo enlace(String nombre, Ficha destino) {
+        return new Campo(nombre, Clase.ENLACE, true, List.of(), destino);
+    }
+
+    /** Varios enlaces, guardados en la tabla «ficha_nombre». */
+    static Campo enlaces(String nombre, Ficha destino) {
+        return new Campo(nombre, Clase.ENLACES, false, List.of(), destino);
+    }
+
+    Campo opcional() {
+        return new Campo(nombre, clase, false, opciones, destino);
+    }
+}

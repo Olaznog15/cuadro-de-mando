@@ -1,0 +1,105 @@
+package cuadro.web;
+
+import cuadro.cuadromando.Campo;
+import cuadro.cuadromando.Ficha;
+import cuadro.cuadromando.Fichas;
+import cuadro.datos.Base;
+import cuadro.datos.Registro;
+import cuadro.seguridad.Usuarios.Usuario;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Parte de la API que crea y edita fichas: departamentos, empleados, KPI y demás. */
+final class ApiFichas {
+    private static final int TEXTO_MAXIMO = 200;
+    private static final int PARRAFO_MAXIMO = 10_000;
+    private static final int CODIGO_MAXIMO = 20;
+
+    private final Base base;
+    private final Fichas fichas;
+    private final Registro registro;
+
+    ApiFichas(Base base, Fichas fichas, Registro registro) {
+        this.base = base;
+        this.fichas = fichas;
+        this.registro = registro;
+    }
+
+    /** Además de las filas, devuelve los campos para dibujar el formulario y los nombres a los que enlazan. */
+    Object listar(Datos d) {
+        Ficha ficha = d.opcion("tipo", Ficha.class);
+        return base.transaccion(() -> {
+            Map<String, Object> enlaces = new LinkedHashMap<>();
+            for (Campo c : ficha.campos()) {
+                if (c.destino() == null) continue;
+                enlaces.put(c.destino().name(), fichas.listar(c.destino()).stream()
+                        .map(f -> Map.of("id", f.get("id"), "nombre", f.get("nombre"))).toList());
+            }
+            return Map.of("campos", ficha.campos().stream().map(ApiFichas::campo).toList(),
+                    "filas", fichas.listar(ficha), "enlaces", enlaces);
+        });
+    }
+
+    Object guardar(Datos d, Usuario usuario) {
+        Ficha ficha = d.opcion("tipo", Ficha.class);
+        Datos recibidos = d.dentro("valores");
+        Map<String, Object> valores = new LinkedHashMap<>();
+        for (Campo c : ficha.campos()) valores.put(c.nombre(), valor(c, recibidos));
+        return base.transaccion(() -> {
+            Long id = d.idOpcional("id");
+            long guardada = fichas.guardar(ficha, id, recibidos.textoLibre("codigo", CODIGO_MAXIMO), valores);
+            registro.anotar(usuario.cuenta(), (id == null ? "CREAR_" : "EDITAR_") + ficha, guardada + " " + valores.get("nombre"));
+            return Map.of("id", guardada);
+        });
+    }
+
+    Object borrar(Datos d, Usuario usuario) {
+        Ficha ficha = d.opcion("tipo", Ficha.class);
+        return base.transaccion(() -> {
+            fichas.borrar(ficha, d.id("id"));
+            registro.anotar(usuario.cuenta(), "ELIMINAR_" + ficha, String.valueOf(d.id("id")));
+            return Map.of();
+        });
+    }
+
+    Object repartirPesos(Datos d, Usuario usuario) {
+        Ficha ficha = d.opcion("tipo", Ficha.class);
+        Datos recibidos = d.dentro("pesos");
+        Map<Long, BigDecimal> pesos = new LinkedHashMap<>();
+        for (String id : recibidos.valores().keySet()) pesos.put(Datos.id("pesos", id), recibidos.numero(id));
+        return base.transaccion(() -> {
+            fichas.repartirPesos(ficha, d.id("padre"), pesos);
+            registro.anotar(usuario.cuenta(), "PESOS_" + ficha, d.id("padre") + " " + pesos);
+            return Map.of();
+        });
+    }
+
+    private static Object valor(Campo c, Datos d) {
+        return switch (c.clase()) {
+            case TEXTO -> c.obligatorio() ? noVacio(c, d, TEXTO_MAXIMO) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
+            case PARRAFO -> c.obligatorio() ? noVacio(c, d, PARRAFO_MAXIMO) : d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
+            case DECIMAL -> c.obligatorio() ? d.numero(c.nombre()) : d.numeroOpcional(c.nombre());
+            case CASILLA -> d.si(c.nombre());
+            case OPCION -> d.texto(c.nombre());
+            case ENLACE -> d.id(c.nombre());
+            case ENLACES -> d.valores().containsKey(c.nombre()) ? d.ids(c.nombre()) : List.of();
+        };
+    }
+
+    private static String noVacio(Campo c, Datos d, int maximo) {
+        d.texto(c.nombre());
+        return d.textoLibre(c.nombre(), maximo);
+    }
+
+    private static Map<String, Object> campo(Campo c) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("nombre", c.nombre());
+        json.put("clase", c.clase());
+        json.put("obligatorio", c.obligatorio());
+        json.put("opciones", c.opciones());
+        json.put("destino", c.destino());
+        return json;
+    }
+}

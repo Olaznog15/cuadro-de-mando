@@ -1,6 +1,7 @@
 package cuadro.web;
 
 import cuadro.cuadromando.CuadroMando;
+import cuadro.cuadromando.Fichas;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
 import cuadro.seguridad.Usuarios;
@@ -42,7 +43,8 @@ public final class Servidor implements AutoCloseable {
             contexto.setCookieProcessor(cookies);
             ponerFiltro(contexto, new FiltroSeguridad());
             Usuarios usuarios = new Usuarios(base, reloj);
-            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, new CuadroMando(base), new Registro(base, reloj))).addMapping("/api/*");
+            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, new CuadroMando(base), new Fichas(base),
+                    new Registro(base, reloj))).addMapping("/api/*");
             Tomcat.addServlet(contexto, "paginas", new Paginas()).addMapping("/");
             tomcat.start();
             if (tomcat.getConnector().getLocalPort() < 0)

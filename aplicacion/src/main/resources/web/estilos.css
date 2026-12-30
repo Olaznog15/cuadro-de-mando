@@ -3,7 +3,7 @@
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--tinta); background: var(--fondo); }
 header { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .75rem 1.25rem; background: var(--papel); border-bottom: 1px solid var(--linea); }
 header[hidden], [hidden] { display: none; }
-nav { display: flex; gap: 1rem; flex: 1; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; flex: 1; }
 nav a { color: var(--suave); text-decoration: none; padding: .25rem 0; }
 nav a[aria-current] { color: var(--marca); border-bottom: 2px solid var(--marca); }
 main { max-width: 76rem; margin: 0 auto; padding: 1.25rem; }
@@ -34,3 +34,25 @@ td:first-child { white-space: normal; min-width: 15rem; }
 #aviso { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; margin: 0; padding: .7rem 1.1rem; background: var(--tinta); color: #fff; border-radius: .4rem; }
 #aviso.error { background: var(--error); }
 @media print { header, form, #aviso { display: none; } body { background: none; } }
+textarea { font: inherit; padding: .45rem .6rem; border: 1px solid #9db0b6; border-radius: .3rem; resize: vertical; }
+fieldset { border: 1px solid var(--linea); border-radius: .3rem; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; }
+legend { font-size: .875rem; color: var(--suave); }
+form.ancha { max-width: 40rem; }
+.acciones, .titulo, .linea { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.titulo { justify-content: space-between; margin: 1.75rem 0 .75rem; }
+.titulo:first-child { margin-top: 0; }
+.titulo h1 { margin: 0; }
+td.izquierda { white-space: normal; }
+button.peligro { background: none; color: var(--error); border-color: var(--error); margin-left: auto; }
+.elemento.nivel0 { background: var(--papel); border: 1px solid var(--linea); border-radius: .5rem; padding: .75rem 1rem; margin-bottom: 1rem; }
+.linea { padding: .3rem 0; }
+.linea > span { flex: 1; min-width: 12rem; }
+.linea button { padding: .15rem .55rem; font-size: .875rem; }
+.nivel0 > .linea, .nivel1 > .linea { font-weight: 600; }
+small { color: var(--suave); font-weight: 400; }
+.vision small { color: inherit; }
+.hijos { border-left: 2px solid var(--linea); padding-left: 1rem; }
+summary { font-size: .875rem; color: var(--suave); cursor: pointer; }
+summary.MALA { color: var(--error); }
+.pesos { margin: .5rem 0 .75rem; }
+.pesos input { width: 6rem; }

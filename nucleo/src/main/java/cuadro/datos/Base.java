@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 /**
  * Acceso a la base de datos SQLite de una organización.
@@ -34,8 +36,16 @@ public final class Base implements AutoCloseable {
     public static final class ErrorDatos extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
+        private final boolean enUso;
+
         ErrorDatos(SQLException causa) {
             super(causa);
+            enUso = causa instanceof SQLiteException e && e.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_FOREIGNKEY;
+        }
+
+        /** No se ha podido borrar o guardar porque rompería un enlace con otros datos. */
+        public boolean enUso() {
+            return enUso;
         }
     }
 

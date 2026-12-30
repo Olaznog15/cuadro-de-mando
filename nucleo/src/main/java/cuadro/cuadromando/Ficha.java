@@ -1,0 +1,68 @@
+package cuadro.cuadromando;
+
+import static cuadro.cuadromando.Campo.casilla;
+import static cuadro.cuadromando.Campo.decimal;
+import static cuadro.cuadromando.Campo.enlace;
+import static cuadro.cuadromando.Campo.enlaces;
+import static cuadro.cuadromando.Campo.opcion;
+import static cuadro.cuadromando.Campo.parrafo;
+import static cuadro.cuadromando.Campo.texto;
+
+import cuadro.calculo.Agregacion;
+import cuadro.calculo.Valoracion;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+
+/** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
+public enum Ficha {
+    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), KPI("KPI");
+
+    /** Comienzo de los códigos que se crean solos. */
+    final String prefijo;
+
+    Ficha(String prefijo) {
+        this.prefijo = prefijo;
+    }
+
+    public List<Campo> campos() {
+        return switch (this) {
+            case DEPARTAMENTO -> List.of(texto("nombre"), parrafo("descripcion"), texto("direccion").opcional(),
+                    decimal("latitud").opcional(), decimal("longitud").opcional(), enlaces("superior", DEPARTAMENTO));
+            case EMPLEADO -> List.of(texto("nombre"), texto("cargo").opcional(), enlaces("departamento", DEPARTAMENTO),
+                    enlaces("superior", EMPLEADO));
+            case VISION -> List.of(texto("nombre"), parrafo("contenido"));
+            case PERSPECTIVA -> List.of(enlace("vision", VISION), texto("nombre"), parrafo("descripcion"),
+                    decimal("objetivo"), decimal("minimo"));
+            case OBJETIVO -> List.of(enlace("perspectiva", PERSPECTIVA), texto("nombre"), parrafo("descripcion"),
+                    decimal("objetivo"), decimal("minimo"));
+            case FORMULA -> List.of(texto("nombre"), parrafo("descripcion"),
+                    new Campo("texto", Campo.Clase.PARRAFO, true, List.of(), null));
+            case KPI -> List.of(enlace("objetivo_estrategico", OBJETIVO), texto("nombre"), parrafo("descripcion"),
+                    texto("unidad").opcional(), enlace("formula", FORMULA), opcion("agregacion", nombres(Agregacion.values())),
+                    decimal("maximo"), decimal("objetivo"), decimal("minimo"),
+                    opcion("criterio", nombres(Valoracion.Criterio.values())),
+                    opcion("comparar_con", List.of("OBJETIVO", "MINIMO")), decimal("margen"),
+                    enlaces("departamento", DEPARTAMENTO), casilla("por_departamento"),
+                    enlaces("empleado", EMPLEADO), casilla("por_empleado"), casilla("activo"));
+        };
+    }
+
+    String tabla() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Columna que indica a qué elemento pertenece, en las fichas que tienen peso; null en las demás. */
+    String padre() {
+        return switch (this) {
+            case PERSPECTIVA -> "vision";
+            case OBJETIVO -> "perspectiva";
+            case KPI -> "objetivo_estrategico";
+            default -> null;
+        };
+    }
+
+    private static List<String> nombres(Enum<?>[] valores) {
+        return Stream.of(valores).map(Enum::name).toList();
+    }
+}

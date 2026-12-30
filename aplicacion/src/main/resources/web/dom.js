@@ -25,6 +25,6 @@ export const boton = (texto, atributos) => el('button', atributos, texto);
 /** Valores de un formulario; las casillas valen true o false. */
 export function valores(formulario) {
   const datos = Object.fromEntries(new FormData(formulario));
-  for (const c of formulario.querySelectorAll('[type=checkbox]')) datos[c.name] = c.checked;
+  for (const c of formulario.querySelectorAll('[type=checkbox][name]')) datos[c.name] = c.checked;
   return datos;
 }

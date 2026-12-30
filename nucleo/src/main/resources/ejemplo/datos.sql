@@ -1,5 +1,6 @@
 -- Organización inventada para probar la aplicación. Las cifras proceden de los datos de ejemplo de bamboobsc (Apache 2.0).
-INSERT INTO departamento (id, codigo, nombre, superior) VALUES (1, 'DIR', 'Dirección', NULL), (2, 'VEN', 'Ventas', 1), (3, 'PER', 'Personas', 1);
+INSERT INTO departamento (id, codigo, nombre) VALUES (1, 'DIR', 'Dirección'), (2, 'VEN', 'Ventas'), (3, 'PER', 'Personas');
+INSERT INTO departamento_superior (departamento, superior) VALUES (2, 1), (3, 1);
 INSERT INTO vision (id, codigo, nombre, contenido) VALUES (1, 'VIS-1', 'Visión de ejemplo', 'Crecer de forma sostenible, con clientes satisfechos y un buen lugar de trabajo.');
 INSERT INTO perspectiva (id, vision, codigo, nombre, peso, objetivo, minimo) VALUES (1, 1, 'PER-1', 'Financiera', '25', '100', '50');
 INSERT INTO objetivo (id, perspectiva, codigo, nombre, peso, objetivo, minimo) VALUES (1, 1, 'OBJ-1', 'Aumentar la facturación', '50', '70', '30');

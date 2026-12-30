@@ -5,6 +5,7 @@ import cuadro.calculo.Puntuacion;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.CuadroMando.Opcion;
 import cuadro.cuadromando.Ejemplo;
+import cuadro.cuadromando.Fichas;
 import cuadro.cuadromando.Filtro;
 import cuadro.cuadromando.Informe;
 import cuadro.datos.Base;
@@ -52,13 +53,15 @@ final class Api extends HttpServlet {
     private final transient Base base;
     private final transient Usuarios usuarios;
     private final transient CuadroMando cuadro;
+    private final transient ApiFichas fichas;
     private final transient Registro registro;
     private final transient Map<String, Ruta> rutas;
 
-    Api(Base base, Usuarios usuarios, CuadroMando cuadro, Registro registro) {
+    Api(Base base, Usuarios usuarios, CuadroMando cuadro, Fichas fichas, Registro registro) {
         this.base = base;
         this.usuarios = usuarios;
         this.cuadro = cuadro;
+        this.fichas = new ApiFichas(base, fichas, registro);
         this.registro = registro;
         this.rutas = Map.ofEntries(
                 Map.entry("GET /estado", new Ruta(null, this::estado)),
@@ -69,6 +72,10 @@ final class Api extends HttpServlet {
                 Map.entry("GET /opciones", new Ruta(Permiso.VER, this::opciones)),
                 Map.entry("GET /informe", new Ruta(Permiso.VER, this::informe)),
                 Map.entry("POST /mediciones", new Ruta(Permiso.MEDIR, this::medir)),
+                Map.entry("GET /fichas", new Ruta(Permiso.EDITAR, p -> this.fichas.listar(p.datos()))),
+                Map.entry("POST /fichas", new Ruta(Permiso.EDITAR, p -> this.fichas.guardar(p.datos(), p.usuario()))),
+                Map.entry("POST /fichas/borrar", new Ruta(Permiso.EDITAR, p -> this.fichas.borrar(p.datos(), p.usuario()))),
+                Map.entry("POST /pesos", new Ruta(Permiso.EDITAR, p -> this.fichas.repartirPesos(p.datos(), p.usuario()))),
                 Map.entry("GET /usuarios", new Ruta(Permiso.ADMINISTRAR, this::listarUsuarios)),
                 Map.entry("POST /usuarios", new Ruta(Permiso.ADMINISTRAR, this::crearUsuario)),
                 Map.entry("POST /usuarios/activar", new Ruta(Permiso.ADMINISTRAR, this::activarUsuario)));
@@ -183,7 +190,8 @@ final class Api extends HttpServlet {
 
     private Object opciones(Peticion p) {
         return Map.of("visiones", lista(cuadro.visiones()), "departamentos", lista(cuadro.departamentos()),
-                "empleados", lista(cuadro.empleados()), "kpis", lista(cuadro.kpis()));
+                "empleados", lista(cuadro.empleados()), "kpis", cuadro.kpis().stream().map(k -> Map.of("id", k.id(),
+                        "nombre", k.nombre(), "departamentos", k.departamentos(), "empleados", k.empleados())).toList());
     }
 
     private static List<Map<String, Object>> lista(List<Opcion> opciones) {

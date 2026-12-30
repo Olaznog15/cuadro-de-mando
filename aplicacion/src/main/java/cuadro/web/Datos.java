@@ -16,6 +16,24 @@ record Datos(Map<String, Object> valores) {
         throw falta(nombre);
     }
 
+    /** Texto opcional, vacío si no viene. */
+    String textoLibre(String nombre, int maximo) {
+        String s = valores.get(nombre) instanceof String t ? t.strip() : "";
+        if (s.length() > maximo) throw new ErrorUso("«" + nombre + "» admite como mucho " + maximo + " caracteres");
+        return s;
+    }
+
+    BigDecimal numeroOpcional(String nombre) {
+        Object v = valores.get(nombre);
+        return v == null || v.equals("") ? null : numero(nombre);
+    }
+
+    @SuppressWarnings("unchecked")
+    Datos dentro(String nombre) {
+        if (valores.get(nombre) instanceof Map<?, ?> mapa) return new Datos((Map<String, Object>) mapa);
+        throw falta(nombre);
+    }
+
     boolean si(String nombre) {
         return Boolean.TRUE.equals(valores.get(nombre));
     }
@@ -64,7 +82,7 @@ record Datos(Map<String, Object> valores) {
         }
     }
 
-    private static long id(String nombre, Object valor) {
+    static long id(String nombre, Object valor) {
         try {
             return new BigDecimal(valor.toString()).longValueExact();
         } catch (ArithmeticException | NumberFormatException e) {

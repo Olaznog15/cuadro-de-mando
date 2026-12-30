@@ -23,10 +23,13 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Lee el cuadro de mando de la base de datos, guarda mediciones y calcula el informe. */
 public final class CuadroMando {
     public record Opcion(long id, String nombre) {}
+
+    public record KpiMedible(long id, String nombre, List<Long> departamentos, List<Long> empleados) {}
 
     private record Fila(long id, long padre, String nombre, BigDecimal peso, BigDecimal objetivo) {}
 
@@ -53,8 +56,18 @@ public final class CuadroMando {
         return opciones("empleado");
     }
 
-    public List<Opcion> kpis() {
-        return opciones("kpi");
+    /** KPI activos, con los departamentos y empleados que admiten mediciones propias. */
+    public List<KpiMedible> kpis() {
+        return base.consultar("""
+                SELECT k.id, k.nombre,
+                  (SELECT group_concat(departamento) FROM kpi_departamento WHERE kpi = k.id AND k.por_departamento = 1),
+                  (SELECT group_concat(empleado) FROM kpi_empleado WHERE kpi = k.id AND k.por_empleado = 1)
+                FROM kpi k WHERE k.activo = 1 ORDER BY k.nombre""",
+                r -> new KpiMedible(r.getLong(1), r.getString(2), ids(r.getString(3)), ids(r.getString(4))));
+    }
+
+    private static List<Long> ids(String lista) {
+        return lista == null ? List.of() : Stream.of(lista.split(",")).map(Long::valueOf).toList();
     }
 
     /** Guarda la medición del periodo que contiene la fecha; si ya existía, la sustituye. */
@@ -63,8 +76,8 @@ public final class CuadroMando {
         if (departamento != null && empleado != null)
             throw new ErrorUso("Elige un departamento o un empleado, no los dos");
         comprobarExiste("kpi", kpi);
-        if (departamento != null) comprobarExiste("departamento", departamento);
-        if (empleado != null) comprobarExiste("empleado", empleado);
+        if (departamento != null) comprobarAsignado(kpi, "departamento", departamento);
+        if (empleado != null) comprobarAsignado(kpi, "empleado", empleado);
         base.ejecutar("""
                 INSERT INTO medicion (kpi, frecuencia, fecha, departamento, empleado, objetivo, real)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -167,7 +180,7 @@ public final class CuadroMando {
                 JOIN formula f ON f.id = k.formula
                 JOIN objetivo o ON o.id = k.objetivo_estrategico
                 JOIN perspectiva p ON p.id = o.perspectiva
-                WHERE p.vision = ?1
+                WHERE p.vision = ?1 AND k.activo = 1
                   AND (?2 IS NULL OR EXISTS (SELECT 1 FROM kpi_departamento d WHERE d.kpi = k.id AND d.departamento = ?2))
                   AND (?3 IS NULL OR EXISTS (SELECT 1 FROM kpi_empleado e WHERE e.kpi = k.id AND e.empleado = ?3))
                 ORDER BY k.id""",
@@ -203,6 +216,14 @@ public final class CuadroMando {
 
     private List<Opcion> opciones(String tabla) {
         return base.consultar("SELECT id, nombre FROM " + tabla + " ORDER BY nombre", r -> new Opcion(r.getLong(1), r.getString(2)));
+    }
+
+    /** Una medición de alguien que no tiene asignado el KPI no aparecería en ningún informe. */
+    private void comprobarAsignado(long kpi, String tabla, long id) {
+        if (base.consultar("""
+                SELECT 1 FROM kpi_%1$s a JOIN kpi k ON k.id = a.kpi
+                WHERE a.kpi = ? AND a.%1$s = ? AND k.por_%1$s = 1""".formatted(tabla), _ -> true, kpi, id).isEmpty())
+            throw new ErrorUso("El KPI no admite mediciones de ese " + tabla);
     }
 
     private void comprobarExiste(String tabla, long id) {

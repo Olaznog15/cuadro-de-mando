@@ -9,8 +9,19 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 
 - Cálculo de KPI, objetivos, perspectivas y visión, por periodos, departamento o empleado
 - Las ocho formas de agregación de bamboobsc y las fórmulas simples
-- Registro de mediciones
+- Registro de mediciones de toda la organización, de un departamento o de un empleado
+- Edición de visiones, perspectivas, objetivos, KPI, pesos y fórmulas simples
+- Departamentos y empleados, con su jerarquía
 - Cuentas, roles e inicio de sesión
+
+## Qué falta
+
+- Informes, tendencias, histórico, mapa estratégico, DAFO y exportación a Excel y PDF
+- Archivos adjuntos de los KPI, fórmulas de tendencia y edición de los colores
+- PDCA, evaluación 360, aprobaciones, tareas programadas y correo
+- Pronósticos, espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
+- Fórmulas y agregaciones con código, integraciones y panel incrustado
+- Los otros 11 idiomas y los instaladores
 
 ## Ponerlo en marcha
 
