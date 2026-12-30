@@ -56,7 +56,7 @@ final class Api extends HttpServlet {
         this.usuarios = usuarios;
         this.cuadro = cuadro;
         this.registro = registro;
-        ApiFichas fichas = new ApiFichas(base, new Fichas(base), registro);
+        ApiFichas fichas = new ApiFichas(base, new Fichas(base), cuadro, usuarios, registro);
         ApiInformes informes = new ApiInformes(base, usuarios, cuadro, historico, registro);
         ApiUsuarios cuentas = new ApiUsuarios(base, usuarios, cuadro, registro);
         this.rutas = new HashMap<>(Map.ofEntries(
@@ -84,6 +84,10 @@ final class Api extends HttpServlet {
                 Map.entry("GET /fichas", new Ruta(Permiso.EDITAR, p -> fichas.listar(p.datos()))),
                 Map.entry("POST /fichas", new Ruta(Permiso.EDITAR, p -> fichas.guardar(p.datos(), p.usuario()))),
                 Map.entry("POST /fichas/borrar", new Ruta(Permiso.EDITAR, p -> fichas.borrar(p.datos(), p.usuario()))),
+                Map.entry("GET /csv", new Ruta(Permiso.EDITAR, fichas::exportar)),
+                Map.entry("POST /csv", new Ruta(Permiso.EDITAR, fichas::importar)),
+                Map.entry("GET /pronosticos", new Ruta(Permiso.VER, fichas::pronosticos)),
+                Map.entry("GET /pronostico", new Ruta(Permiso.VER, informes::pronostico)),
                 Map.entry("POST /pesos", new Ruta(Permiso.EDITAR, p -> fichas.repartirPesos(p.datos(), p.usuario()))),
                 Map.entry("GET /usuarios", new Ruta(Permiso.ADMINISTRAR, cuentas::listar)),
                 Map.entry("POST /usuarios", new Ruta(Permiso.ADMINISTRAR, cuentas::crear)),

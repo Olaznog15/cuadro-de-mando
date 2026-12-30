@@ -19,7 +19,7 @@ public final class Ejemplo {
 
     /** Pone en otro idioma los nombres que trae la aplicación, antes de que nadie los use. */
     public static void traducir(Base base, Textos textos) {
-        for (String columna : List.of("rol.nombre", "tarea.nombre", "formula.nombre", "departamento.nombre", "vision.nombre", "vision.contenido",
+        for (String columna : List.of("rol.nombre", "tarea.nombre", "pronostico.nombre", "formula.nombre", "departamento.nombre", "vision.nombre", "vision.contenido",
                 "perspectiva.nombre", "objetivo.nombre", "kpi.nombre", "kpi.unidad")) {
             String tabla = columna.substring(0, columna.indexOf('.'));
             String campo = columna.substring(columna.indexOf('.') + 1);

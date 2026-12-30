@@ -4,11 +4,13 @@ import static cuadro.cuadromando.Campo.casilla;
 import static cuadro.cuadromando.Campo.decimal;
 import static cuadro.cuadromando.Campo.enlace;
 import static cuadro.cuadromando.Campo.enlaces;
+import static cuadro.cuadromando.Campo.fecha;
 import static cuadro.cuadromando.Campo.opcion;
 import static cuadro.cuadromando.Campo.parrafo;
 import static cuadro.cuadromando.Campo.texto;
 
 import cuadro.calculo.Agregacion;
+import cuadro.calculo.Frecuencia;
 import cuadro.calculo.Valoracion;
 import java.util.List;
 import java.util.Locale;
@@ -16,7 +18,7 @@ import java.util.stream.Stream;
 
 /** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
 public enum Ficha {
-    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), KPI("KPI");
+    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), KPI("KPI"), PRONOSTICO("PRO");
 
     /** Comienzo de los códigos que se crean solos. */
     final String prefijo;
@@ -46,6 +48,10 @@ public enum Ficha {
                     opcion("comparar_con", List.of("OBJETIVO", "MINIMO")), decimal("margen"),
                     enlaces("departamento", DEPARTAMENTO), casilla("por_departamento"),
                     enlaces("empleado", EMPLEADO), casilla("por_empleado"), casilla("activo"));
+            case PRONOSTICO -> List.of(texto("nombre"), parrafo("descripcion"), decimal("coeficiente_1"), decimal("coeficiente_2"), decimal("coeficiente_3"),
+                    opcion("diferencias", List.of("1", "2", "3", "4", "5")), opcion("periodos", List.of("1", "2", "3", "4", "5", "6")),
+                    opcion("frecuencia", nombres(Frecuencia.values())), fecha("desde"), fecha("hasta"),
+                    enlace("departamento", DEPARTAMENTO).opcional(), enlace("empleado", EMPLEADO).opcional());
         };
     }
 

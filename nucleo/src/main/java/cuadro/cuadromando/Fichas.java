@@ -2,12 +2,14 @@ package cuadro.cuadromando;
 
 import cuadro.calculo.ErrorFormula;
 import cuadro.calculo.Expresion;
+import cuadro.calculo.Frecuencia;
 import cuadro.cuadromando.Campo.Clase;
 import cuadro.datos.Base;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -42,16 +44,26 @@ public final class Fichas {
         });
     }
 
+    Map<String, Object> leer(Ficha ficha, long id) {
+        return listar(ficha).stream().filter(f -> f.get("id").equals(id)).findFirst().orElseThrow(Fichas::noExiste);
+    }
+
+    /** Sin comprobar que el grupo sume 100, porque al importar se ponen uno a uno. */
+    void ponerPeso(Ficha ficha, long id, BigDecimal peso) {
+        if (peso.signum() < 0) throw new ErrorUso("Un peso no puede ser negativo");
+        base.ejecutar("UPDATE " + ficha.tabla() + " SET peso = ? WHERE id = ?", peso, id);
+    }
+
     /**
      * @param id null para crear una ficha nueva
      * @param codigo vacío para que se cree solo, o para no cambiarlo
-     * @param valores un valor del tipo que corresponda por cada campo: String, BigDecimal, Boolean, Long o List de Long
+     * @param valores un valor del tipo que corresponda por cada campo: String, BigDecimal, LocalDate, Boolean, Long o List de Long
      */
     public long guardar(Ficha ficha, Long id, String codigo, Map<String, Object> valores) {
         return base.transaccion(() -> {
-            comprobar(ficha, valores);
             Map<String, Object> columnas = new LinkedHashMap<>();
             for (Campo c : ficha.campos()) if (c.clase() != Clase.ENLACES) columnas.put(c.nombre(), columna(c, valores));
+            comprobar(ficha, valores);
             if (!codigo.isBlank()) columnas.put("codigo", codigoLibre(ficha, id, codigo.strip()));
             Object padreAnterior = id == null ? null : padre(ficha, id);
             boolean nuevaEnElGrupo = ficha.padre() != null && !columnas.get(ficha.padre()).equals(padreAnterior);
@@ -97,6 +109,7 @@ public final class Fichas {
                 case DECIMAL -> new BigDecimal(valor);
                 case CASILLA -> valor.equals("1");
                 case ENLACE -> Long.valueOf(valor);
+                case FECHA -> LocalDate.parse(valor);
                 default -> valor;
             });
         }
@@ -208,6 +221,11 @@ public final class Fichas {
                 } catch (ErrorFormula e) {
                     throw new ErrorUso("Fórmula mal escrita. " + e.getMessage());
                 }
+            }
+            case PRONOSTICO -> {
+                for (int i = 1; i <= 3; i++) entre(v, "coeficiente_" + i, -1, 1);
+                new Filtro(Frecuencia.valueOf((String) v.get("frecuencia")), (LocalDate) v.get("desde"), (LocalDate) v.get("hasta"),
+                        (Long) v.get("departamento"), (Long) v.get("empleado"));
             }
             case EMPLEADO, VISION -> { }
         }

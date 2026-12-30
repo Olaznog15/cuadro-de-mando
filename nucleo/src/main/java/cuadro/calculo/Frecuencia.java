@@ -30,6 +30,15 @@ public enum Frecuencia {
         };
     }
 
+    public int mesesPorColumna() {
+        return switch (this) {
+            case DIA, SEMANA, MES -> 1;
+            case TRIMESTRE -> 3;
+            case SEMESTRE -> 6;
+            case ANUAL -> 12;
+        };
+    }
+
     /** Todas las columnas entre dos fechas, incluidas las que no tengan datos. */
     public List<String> columnas(LocalDate desde, LocalDate hasta) {
         return Stream.iterate(desde.withDayOfMonth(1), f -> !f.isAfter(hasta), f -> f.plusMonths(1))

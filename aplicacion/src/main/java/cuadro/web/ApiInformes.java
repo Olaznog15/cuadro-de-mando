@@ -11,6 +11,7 @@ import cuadro.cuadromando.Estrategia;
 import cuadro.cuadromando.Filtro;
 import cuadro.cuadromando.Historico;
 import cuadro.cuadromando.Informe;
+import cuadro.cuadromando.Pronosticos;
 import cuadro.cuadromando.Tendencias;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
@@ -35,6 +36,7 @@ final class ApiInformes {
     private final Registro registro;
     private final CuadroMando cuadro;
     private final Tendencias tendencias;
+    private final Pronosticos pronosticos;
     private final Historico historico;
     private final Estrategia estrategia;
     private final Adjuntos adjuntos;
@@ -45,6 +47,7 @@ final class ApiInformes {
         this.registro = registro;
         this.cuadro = cuadro;
         this.tendencias = new Tendencias(base, cuadro);
+        this.pronosticos = new Pronosticos(base, cuadro);
         this.historico = historico;
         this.estrategia = new Estrategia(base);
         this.adjuntos = new Adjuntos(base);
@@ -62,6 +65,10 @@ final class ApiInformes {
         return Map.of("columnas", c.columnas(), "lineas", c.lineas().stream().map(l -> Map.of("nombre", l.nombre(),
                 "actual", valor(l.actual()), "anterior", valor(l.anterior()), "cambio", valor(l.cambio()),
                 "columnas", l.columnas().stream().map(ApiInformes::valor).toList())).toList());
+    }
+
+    Object pronostico(Peticion p) {
+        return pronosticos.calcular(p.datos().id("pronostico"), p.datos().id("vision"), filtro(p, p.datos()));
     }
 
     Object historico(Peticion p) {

@@ -138,3 +138,4 @@ h2 + .tabla { margin-top: .5rem; }
   td:first-child { min-width: 9rem; }
   td.izquierda { min-width: 7rem; }
 }
+section + section { margin-top: 1.75rem; }

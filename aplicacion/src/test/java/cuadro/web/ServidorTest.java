@@ -173,7 +173,7 @@ class ServidorTest {
             assertTrue(textos.containsKey(ficha.name()), ficha.name());
             for (var campo : ficha.campos()) {
                 assertTrue(textos.containsKey("campo_" + campo.nombre()), campo.nombre());
-                for (String opcion : campo.opciones()) assertTrue(textos.containsKey(opcion), opcion);
+                for (String opcion : campo.opciones()) assertTrue(opcion.matches("\\d") || textos.containsKey(opcion), opcion);
             }
         }
         for (var ajuste : cuadro.cuadromando.Ajustes.Ajuste.values()) assertTrue(textos.containsKey(ajuste.name()), ajuste.name());
@@ -182,8 +182,8 @@ class ServidorTest {
             for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
         for (var valor : cuadro.avisos.Tareas.Avisar.values()) assertTrue(textos.containsKey("avisar_" + valor), valor.name());
         for (var valor : cuadro.avisos.Cartero.Seguridad.values()) assertTrue(textos.containsKey("seguridad_" + valor), valor.name());
-        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "cuadro", "estrategia", "estructura",
-                "evaluaciones", "excel", "fichas", "filtro", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "resultado", "usuarios"}) {
+        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "cuadro", "csv", "estrategia", "estructura",
+                "evaluaciones", "excel", "fichas", "filtro", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
         }

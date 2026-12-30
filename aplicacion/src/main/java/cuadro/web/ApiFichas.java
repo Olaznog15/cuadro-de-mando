@@ -1,18 +1,27 @@
 package cuadro.web;
 
 import cuadro.cuadromando.Campo;
+import cuadro.cuadromando.Csv;
+import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.Ficha;
 import cuadro.cuadromando.Fichas;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
+import cuadro.seguridad.Usuarios;
 import cuadro.seguridad.Usuarios.Usuario;
+import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Parte de la API que crea y edita fichas: departamentos, empleados, KPI y demás. */
 final class ApiFichas {
+    private static final String MEDICION = "MEDICION";
     private static final int TEXTO_MAXIMO = 200;
     private static final int PARRAFO_MAXIMO = 10_000;
     private static final int CODIGO_MAXIMO = 20;
@@ -20,11 +29,15 @@ final class ApiFichas {
     private final Base base;
     private final Fichas fichas;
     private final Registro registro;
+    private final Usuarios usuarios;
+    private final Csv csv;
 
-    ApiFichas(Base base, Fichas fichas, Registro registro) {
+    ApiFichas(Base base, Fichas fichas, CuadroMando cuadro, Usuarios usuarios, Registro registro) {
         this.base = base;
         this.fichas = fichas;
         this.registro = registro;
+        this.usuarios = usuarios;
+        this.csv = new Csv(base, fichas, cuadro);
     }
 
     /** Además de las filas, devuelve los campos para dibujar el formulario y los nombres a los que enlazan. */
@@ -40,6 +53,11 @@ final class ApiFichas {
             return Map.of("campos", ficha.campos().stream().map(ApiFichas::campo).toList(),
                     "filas", fichas.listar(ficha), "enlaces", enlaces);
         });
+    }
+
+    /** Para elegir uno; editarlos necesita más permiso. */
+    Object pronosticos(Peticion p) {
+        return Map.of("filas", fichas.listar(Ficha.PRONOSTICO));
     }
 
     Object guardar(Datos d, Usuario usuario) {
@@ -76,11 +94,37 @@ final class ApiFichas {
         });
     }
 
+    Object exportar(Peticion p) {
+        Datos d = p.datos();
+        boolean mediciones = d.texto("tipo").equals(MEDICION);
+        String texto = mediciones ? csv.exportarMediciones(usuarios.vista(p.usuario())::permite) : csv.exportar(d.opcion("tipo", Ficha.class));
+        return new Archivo(d.texto("tipo").toLowerCase(Locale.ROOT) + ".csv", texto.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** El cuerpo de la petición es el archivo. */
+    Object importar(Peticion p) {
+        Datos d = p.datos();
+        String texto = texto(p.archivo());
+        var r = d.texto("tipo").equals(MEDICION) ? csv.importarMediciones(texto, usuarios.vista(p.usuario())::comprobar)
+                : csv.importar(d.opcion("tipo", Ficha.class), texto);
+        if (r.guardadas() > 0) registro.anotar(p.usuario().cuenta(), "IMPORTAR_" + d.texto("tipo"), String.valueOf(r.guardadas()));
+        return r;
+    }
+
+    private static String texto(byte[] archivo) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(archivo)).toString();
+        } catch (CharacterCodingException e) {
+            throw new ErrorUso("El archivo no está en UTF-8. En Excel, guárdalo como «CSV UTF-8»");
+        }
+    }
+
     private static Object valor(Campo c, Datos d) {
         return switch (c.clase()) {
             case TEXTO -> c.obligatorio() ? noVacio(c, d, TEXTO_MAXIMO) : d.textoLibre(c.nombre(), TEXTO_MAXIMO);
             case PARRAFO -> c.obligatorio() ? noVacio(c, d, PARRAFO_MAXIMO) : d.textoLibre(c.nombre(), PARRAFO_MAXIMO);
             case DECIMAL -> c.obligatorio() ? d.numero(c.nombre()) : d.numeroOpcional(c.nombre());
+            case FECHA -> d.fecha(c.nombre());
             case CASILLA -> d.si(c.nombre());
             case OPCION -> d.texto(c.nombre());
             case ENLACE -> {

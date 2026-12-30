@@ -14,8 +14,10 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Departamentos y empleados, con su jerarquía
 - Paneles con gráficos, anillo de pesos y mapa de departamentos
 - Informe por departamento, informe personal, tendencias entre dos periodos e histórico diario
+- Pronósticos ARIMA de las puntuaciones
 - Mapa estratégico y análisis DAFO
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
+- Importación y exportación en CSV de fichas y mediciones
 - Archivos de los KPI, colores y textos de los informes
 - Cuentas y roles, que pueden limitar los departamentos y empleados que se consultan
 - Proyectos PDCA y evaluación 360, con aprobación por pasos según un proceso BPMN que se puede cambiar
@@ -24,7 +26,7 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 
 ## Qué falta
 
-- Pronósticos, espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
+- Espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
 - Fórmulas y agregaciones con código, integraciones y panel incrustado
 - El resto de idiomas de bamboobsc y los instaladores
 
@@ -91,6 +93,9 @@ Las pruebas comparan el cálculo con los resultados de bamboobsc 0.7.8. Solo cam
 | Pesos que no suman 100 | Inflan o reducen el resultado | Se reparten en proporción |
 | Objetivo 0 en F001 | Da cifras como 600 % | No calculable, salvo que el valor real también sea 0 |
 | Bajar de 80 a 0 | −80 % | −100 % |
+| Pronóstico con dos o más diferencias | Corrige con los errores de la primera | Corrige con los de la diferencia pedida |
+| Pronóstico con periodos sin datos | Cuentan como 0 | Se avisa de qué periodo falta |
+| Archivo CSV con filas mal | Guarda las demás | No guarda ninguna y dice qué corregir |
 | KPI en los que menos es mejor | Se valoran al revés | Se valoran bien |
 | Día sin guardar en el histórico | Aparece como 0 | Aparece vacío |
 | Límites de departamentos por rol | Solo se quitan de las listas | También se comprueban al consultar |

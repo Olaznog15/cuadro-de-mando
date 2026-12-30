@@ -2,10 +2,11 @@ import { conPestanas, elegir, formulario, fechaCorta, FRECUENCIAS, hoy, pedir, t
 import { boton, campo, el, lista } from './dom.js';
 import { lugar, pedirOpciones } from './filtro.js';
 import { AYUDA, AZUL, cifra, corto, ejeTexto, ejeValor, ESCALA, grafico, ROJO } from './graficos.js';
+import { verPronosticos } from './pronosticos.js';
 import { celda, coloresCabecera, marca, pedirAjustes, salidas, titulo } from './resultado.js';
 
 export const verInformes = conPestanas('informes', {
-  de_departamento: c => verAnual(c, 'departamento'), personal: c => verAnual(c, 'empleado'), tendencias: verTendencias, historico: verHistorico,
+  de_departamento: c => verAnual(c, 'departamento'), personal: c => verAnual(c, 'empleado'), tendencias: verTendencias, historico: verHistorico, pronosticos: verPronosticos,
 });
 
 /** Informe de un año con las puntuaciones de cada semestre y del año. */

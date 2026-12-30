@@ -67,3 +67,6 @@ INSERT INTO medicion (kpi, frecuencia, fecha, objetivo, real) VALUES
   (6, 'ANUAL', '2019-01-01', '100', '80'),
   (6, 'ANUAL', '2020-01-01', '100', '77'),
   (6, 'ANUAL', '2021-01-01', '100', '83');
+
+INSERT INTO pronostico (codigo, nombre, coeficiente_1, coeficiente_2, coeficiente_3, diferencias, periodos, frecuencia, desde, hasta) VALUES
+  ('PRO-1', 'Los próximos tres años', '0.05', '0.3', '-0.25', '1', '3', 'ANUAL', '2017-01-01', '2021-12-31');

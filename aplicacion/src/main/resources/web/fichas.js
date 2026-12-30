@@ -1,7 +1,11 @@
 import { avisar, elegir, formulario, intentar, pedir, principal, t } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 
-const INICIALES = { margen: '0', activo: true, por_departamento: true, por_empleado: true };
+const ANIO = new Date().getFullYear();
+const INICIALES = {
+  coeficiente_1: '0.05', coeficiente_2: '0.3', coeficiente_3: '-0.25', periodos: '3', frecuencia: 'ANUAL', desde: `${ANIO - 7}-01-01`, hasta: `${ANIO}-12-31`,
+  margen: '0', activo: true, por_departamento: true, por_empleado: true,
+};
 
 /** Dibuja el control que corresponde a un campo de la ficha. */
 function control(c, valor, enlaces) {
@@ -12,6 +16,8 @@ function control(c, valor, enlaces) {
       return el('label', {}, nombre, el('textarea', { ...base, rows: 4 }, valor ?? ''));
     case 'DECIMAL':
       return campo(nombre, { ...base, value: valor, inputmode: 'decimal' });
+    case 'FECHA':
+      return campo(nombre, { ...base, type: 'date', value: valor });
     case 'CASILLA':
       return casilla(nombre, { name: c.nombre, checked: Boolean(valor) });
     case 'OPCION':
