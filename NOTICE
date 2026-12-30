@@ -20,7 +20,8 @@ Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/
 - iconos.svg (en la carpeta web): dibujos de Lucide 1.97.0, licencia ISC, en licencias.
 - figtree-*.woff2 y geist-*.woff2: letras Figtree y Geist, licencia SIL Open Font 1.1, en licencias.
 
-Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib:
+Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib y en los instaladores.
+Los textos de las licencias LGPL, GPL, MPL y EPL están en la carpeta licencias; el de la Apache 2.0, en LICENSE:
 - Apache Tomcat, Flowable, SQLite JDBC, Spring, Jackson, MyBatis, Joda-Time, Java UUID Generator, JSpecify,
   JCL y Log4j over SLF4J, Apache Groovy, BeanShell, Apache Commons, Apache FreeMarker, Apache Batik, Woodstox y olap4j:
   licencia Apache 2.0.
@@ -36,3 +37,6 @@ Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/li
 - Apache Commons Net: licencia Apache 2.0. JSch (mwiede): licencia BSD de 3 cláusulas, con partes ISC y MIT.
 - SLF4J: licencia MIT.
 - Jython: licencia PSF 2.0. Contiene otras bibliotecas, con sus licencias dentro del propio archivo.
+
+Los instaladores llevan además el Java de OpenJDK, sin modificar: licencia GPL 2 con la excepción Classpath.
+Sus avisos están en la carpeta legal de ese Java. Código fuente en https://github.com/openjdk/jdk25u
