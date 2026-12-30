@@ -18,7 +18,7 @@ Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/
 - codemirror.js y codemirror.css: CodeMirror 5.65.21 con nueve de sus módulos, unidos en un archivo sin otros cambios.
   Copyright 2017 Marijn Haverbeke y otros, licencia MIT, en licencias.
 - iconos.svg (en la carpeta web): dibujos de Lucide 1.97.0, licencia ISC, en licencias.
-- figtree-*.woff2 y geist-*.woff2: letras Figtree y Geist, licencia SIL Open Font 1.1, en licencias.
+- figtree-*.woff2: letra Figtree, licencia SIL Open Font 1.1, en licencias.
 
 Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib y en los instaladores.
 Los textos de las licencias LGPL, GPL, MPL y EPL están en la carpeta licencias; el de la Apache 2.0, en LICENSE:

@@ -1,4 +1,3 @@
-document.documentElement.dataset.estilo = localStorage.getItem('estilo') ?? 'a'; // TEMPORAL
 /** Para añadir un idioma, copia textos/en.json, tradúcelo y ponlo aquí. */
 export const IDIOMAS = {
   es: 'Español', en: 'English', de: 'Deutsch', fr: 'Français', it: 'Italiano', pt: 'Português', 'pt-BR': 'Português (Brasil)',

@@ -24,7 +24,7 @@ function elemento(filas, nivel, fila) {
   const siguiente = NIVELES[nivel + 1];
   return el('div', { class: 'elemento nivel' + nivel },
     el('div', { class: 'linea' }, el('span', {}, el('small', { title: t(tipo) }, fila.codigo), ' ', fila.nombre,
-      fila.peso === undefined || fila.activo === false ? null : el('small', {}, ` · ${fila.peso} %`),
+      fila.peso === undefined || fila.activo === false ? null : el('small', {}, ` · ${fila.peso}\u00a0%`),
       fila.activo === false ? el('small', {}, ' (' + t('inactivo') + ')') : null),
     el('button', { class: 'simple', 'aria-label': t('editar_de', fila.nombre), title: t('editar_'), onclick: () => intentar(() => editar(tipo, fila, verEstructura)) }, icono('medir')),
     siguiente ? el('button', {

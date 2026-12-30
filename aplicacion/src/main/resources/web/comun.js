@@ -78,7 +78,7 @@ export const conPestanas = (pantalla, todas) => async () => {
   const vistas = Object.fromEntries(Object.entries(todas).map(([n, v]) => [n, Array.isArray(v) ? v : ['VER', v]]).filter(([, [p]]) => puede(p)).map(([n, [, v]]) => [n, v]));
   const pedida = location.hash.split('/')[1];
   const actual = pedida in vistas ? pedida : Object.keys(vistas)[0];
-  const contenido = el('div');
+  const contenido = el('div', { class: 'contenido' });
   principal.replaceChildren(el('p', { class: 'seccion' }, t(pantalla)), el('nav', { class: 'pestanas', 'aria-label': t(pantalla) }, Object.keys(vistas).map(v =>
     el('a', { href: `#${pantalla}/${v}`, 'aria-current': v === actual && 'page' }, t(v)))), contenido);
   await vistas[actual](contenido);

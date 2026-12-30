@@ -31,7 +31,6 @@ const GRUPOS = {
   seguimiento: ['cuadro', 'paneles', 'informes', 'consultas'], planificar: ['estrategia', 'mejora', 'agenda'],
   datos: ['medir', 'estructura', 'organizacion'], administrar: ['usuarios', 'automatico', 'ajustes'],
 };
-const LATERAL = document.documentElement.dataset.estilo !== 'b';
 const cabecera = document.querySelector('header');
 const menu = document.querySelector('#menu');
 const abrirMenu = abierto => {
@@ -61,8 +60,8 @@ async function navegar() {
   const permitidas = Object.keys(PANTALLAS).filter(p => sesion.usuario.permisos.includes(PANTALLAS[p][0]));
   const actual = permitidas.includes(pedida) ? pedida : 'cuadro';
   cabecera.querySelector('nav').replaceChildren(...Object.entries(GRUPOS).map(([grupo, suyas]) => [grupo, suyas.filter(p => permitidas.includes(p))])
-    .filter(([, suyas]) => suyas.length).map(([grupo, suyas]) => el('details', { class: suyas.includes(actual) ? 'grupo actual' : 'grupo', name: LATERAL ? null : 'menu', open: LATERAL },
-      el('summary', {}, icono(grupo), t(grupo)), el('div', {}, suyas.map(p => el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, icono(p), t(p)))))));
+    .filter(([, suyas]) => suyas.length).map(([grupo, suyas]) => el('div', { class: 'grupo' }, el('p', {}, t(grupo)),
+      suyas.map(p => el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, icono(p), t(p))))));
   cerrarMenus();
   await intentar(PANTALLAS[actual][1]);
   await intentar(mostrarAnuncios);

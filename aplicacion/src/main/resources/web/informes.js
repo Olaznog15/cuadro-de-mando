@@ -55,7 +55,7 @@ function pintarAnual(tipo, quien, anio, semestres, anual, opciones, ajustes) {
         ['semestre_1', 'semestre_2', 'anio'].map(n => el('th', { style: cabecera }, t(n))))),
       el('tbody', {}, filas.map(({ p, o, k, notas }) => el('tr', {},
         el('td', {}, p.nombre), el('td', { class: 'izquierda' }, o.nombre), el('td', { class: 'izquierda' }, k.nombre, marca(k)),
-        el('td', {}, k.maximo), el('td', {}, k.objetivo), el('td', {}, k.minimo), el('td', {}, k.unidad), el('td', {}, k.peso + ' %'), el('td', {}, k.formula), notas.map(celda)))),
+        el('td', {}, k.maximo), el('td', {}, k.objetivo), el('td', {}, k.minimo), el('td', {}, k.unidad), el('td', {}, k.peso + '\u00a0%'), el('td', {}, k.formula), notas.map(celda)))),
       el('tfoot', {}, el('tr', {}, el('th', { colspan: 9 }, t('total')), totales.map(v => el('th', v == null ? {} : { 'data-valor': v }, cifra(v)))))))
       : nada('sin_kpi'),
     tipo === 'empleado' ? el('p', { class: 'niveles' }, ajustes.NIVELES_PERSONAL) : '',
