@@ -106,7 +106,7 @@ public final class ProcesoAparte implements Interprete {
         String java = (Files.exists(sinConsola) ? sinConsola : carpeta.resolve("java")).toString();
         ProcessBuilder p = new ProcessBuilder(List.of(java, MEMORIA, "-Dfile.encoding=UTF-8", "--enable-native-access=ALL-UNNAMED",
                 Hijo.class.getName(), datos.toAbsolutePath().toString()));
-        p.environment().put("CLASSPATH", System.getProperty("java.class.path") + File.pathSeparator + lenguajes.toAbsolutePath().resolve("*"));
+        p.environment().put("CLASSPATH", System.getProperty("java.class.path") + File.pathSeparator + lenguajes.toAbsolutePath() + File.separator + "*");
         p.redirectError(ProcessBuilder.Redirect.DISCARD);
         proceso = p.start();
         entrada = proceso.outputWriter(StandardCharsets.UTF_8);
