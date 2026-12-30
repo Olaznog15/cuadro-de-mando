@@ -16,4 +16,13 @@ public final class Registro {
         base.ejecutar("INSERT INTO registro (instante, cuenta, accion, detalle) VALUES (?, ?, ?, ?)",
                 reloj.instant().getEpochSecond(), cuenta, accion, detalle);
     }
+
+    /** Hace un cambio y lo anota, o no hace ninguna de las dos cosas. */
+    public void cambiar(String cuenta, String accion, Object detalle, Runnable cambio) {
+        base.transaccion(() -> {
+            cambio.run();
+            anotar(cuenta, accion, detalle.toString());
+            return null;
+        });
+    }
 }

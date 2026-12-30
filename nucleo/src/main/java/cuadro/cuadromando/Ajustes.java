@@ -2,6 +2,7 @@ package cuadro.cuadromando;
 
 import cuadro.datos.Base;
 import cuadro.util.ErrorUso;
+import cuadro.util.Textos;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +16,9 @@ public final class Ajustes {
         TITULO_DEPARTAMENTO(""), TITULO_EMPLEADO(""),
         CABECERA_FONDO("#ffffff"), CABECERA_TEXTO("#56676d"),
         NIVELES_PERSONAL("Nivel A (500 o más)   Nivel B (300 o más)\nNivel C (200 o más)   Nivel D (menos de 200)"),
-        DIAS_HISTORICO("365");
+        DIAS_HISTORICO("365"),
+        /** El de los correos. En la interfaz lo elige cada persona. */
+        IDIOMA("es");
 
         final String inicial;
 
@@ -46,6 +49,10 @@ public final class Ajustes {
 
     public int diasHistorico() {
         return Integer.parseInt(leer().get(Ajuste.DIAS_HISTORICO));
+    }
+
+    public Textos textos() {
+        return Textos.leer(leer().get(Ajuste.IDIOMA));
     }
 
     public void guardar(Map<Ajuste, String> valores) {
@@ -84,6 +91,9 @@ public final class Ajustes {
             case DIAS_HISTORICO -> {
                 if (!valor.matches("\\d{1,4}") || Integer.parseInt(valor) < DIAS_MINIMOS || Integer.parseInt(valor) > DIAS_MAXIMOS)
                     throw new ErrorUso("Los días del histórico tienen que estar entre " + DIAS_MINIMOS + " y " + DIAS_MAXIMOS);
+            }
+            case IDIOMA -> {
+                if (!valor.matches("[a-z]{2}")) throw new ErrorUso("Idioma no válido");
             }
             default -> { }
         }

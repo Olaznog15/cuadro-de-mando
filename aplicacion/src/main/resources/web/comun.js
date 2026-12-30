@@ -1,11 +1,8 @@
 import { pedir as pedirApi } from './api.js';
-import { el, valores } from './dom.js';
+import { boton, casilla, el, valores } from './dom.js';
+import { t, traducir } from './idioma.js';
 
-const textos = await (await fetch('textos/es.json')).json();
-
-/** Texto en el idioma de la persona. {0}, {1}... se sustituyen por los datos. */
-export const t = (clave, ...datos) => (textos[clave] ?? clave).replace(/\{(\d)\}/g, (_, i) => datos[i]);
-export const numero = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export { fecha, fechaCorta, hoy, momento, numero, t, traducir } from './idioma.js';
 export const principal = document.querySelector('main');
 export const FRECUENCIAS = ['ANUAL', 'SEMESTRE', 'TRIMESTRE', 'MES', 'SEMANA', 'DIA'].map(f => [f, t(f)]);
 
@@ -13,7 +10,14 @@ export const FRECUENCIAS = ['ANUAL', 'SEMESTRE', 'TRIMESTRE', 'MES', 'SEMANA', '
 export const sesion = { usuario: null };
 export const puede = permiso => sesion.usuario.permisos.includes(permiso);
 
-export const pedir = (ruta, datos) => pedirApi(ruta, datos, t('sin_conexion'));
+export async function pedir(ruta, datos) {
+  try {
+    return await pedirApi(ruta, datos);
+  } catch (error) {
+    error.message = traducir(error.message);
+    throw error;
+  }
+}
 
 /** Convierte [{id, nombre}] en opciones para una lista. */
 export const elegir = opciones => opciones.map(o => [String(o.id), o.nombre]);
@@ -50,8 +54,23 @@ export function formulario(atributos, alEnviar, ...campos) {
   }, ...campos);
 }
 
-/** Pantalla con varias vistas. La elegida va en la dirección: #pantalla/vista. */
-export const conPestanas = (pantalla, vistas) => async () => {
+/** Casillas para elegir varias opciones de una lista de [valor, texto]. */
+export const grupo = (nombre, leyenda, opciones, elegidas) => el('fieldset', { 'data-grupo': nombre }, el('legend', {}, leyenda),
+  opciones.map(([valor, texto]) => casilla(texto, { value: valor, checked: elegidas.map(String).includes(valor) })));
+export const marcadas = (donde, nombre) => [...donde.querySelectorAll(`[data-grupo=${nombre}] :checked`)].map(c => c.value);
+
+/** Tabla de textos con una última columna para los botones. */
+export const tabla = (columnas, filas, hoja) => el('div', { class: 'tabla' }, el('table', { 'data-hoja': hoja },
+  el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t(c))), el('th', {}))), el('tbody', {}, filas)));
+export const texto = (...contenido) => el('td', { class: 'izquierda' }, ...contenido);
+export const accion = (clave, hacer, clase = 'discreto') => boton(t(clave), { class: clase, type: 'button', onclick: () => intentar(hacer) });
+export const eliminar = (nombre, hacer) => accion('eliminar', async () => {
+  if (confirm(t('confirmar', nombre))) await hacer();
+}, 'peligro');
+
+/** Pantalla con varias vistas. La elegida va en la dirección: #pantalla/vista. Cada vista puede pedir un permiso: [permiso, función]. */
+export const conPestanas = (pantalla, todas) => async () => {
+  const vistas = Object.fromEntries(Object.entries(todas).map(([n, v]) => [n, Array.isArray(v) ? v : ['VER', v]]).filter(([, [p]]) => puede(p)).map(([n, [, v]]) => [n, v]));
   const pedida = location.hash.split('/')[1];
   const actual = pedida in vistas ? pedida : Object.keys(vistas)[0];
   const contenido = el('div');

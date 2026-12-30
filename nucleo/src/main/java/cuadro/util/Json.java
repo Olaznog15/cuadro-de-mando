@@ -64,8 +64,22 @@ public final class Json {
                 }
                 s.append(']');
             }
+            case Record r -> escribir(campos(r), s);
             default -> cadena(valor.toString(), s);
         }
+    }
+
+    private static Map<String, Object> campos(Record r) {
+        Map<String, Object> campos = new LinkedHashMap<>();
+        try {
+            for (var c : r.getClass().getRecordComponents()) {
+                c.getAccessor().setAccessible(true);
+                campos.put(c.getName(), c.getAccessor().invoke(r));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return campos;
     }
 
     private static void cadena(String texto, StringBuilder s) {

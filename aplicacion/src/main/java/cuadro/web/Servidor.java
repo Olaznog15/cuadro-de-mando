@@ -1,18 +1,26 @@
 package cuadro.web;
 
+import cuadro.avisos.Agenda;
+import cuadro.avisos.Correo;
+import cuadro.avisos.Tareas;
 import cuadro.cuadromando.Ajustes;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
+import cuadro.flowable.MotorFlowable;
+import cuadro.procesos.Aprobaciones;
+import cuadro.procesos.Motor;
 import cuadro.seguridad.Usuarios;
+import cuadro.smtp.CarteroSmtp;
 import jakarta.servlet.SessionTrackingMode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -27,17 +35,19 @@ import org.apache.tomcat.util.http.Rfc6265CookieProcessor;
 /** Tomcat con la aplicación dentro. Solo acepta conexiones de este equipo. */
 public final class Servidor implements AutoCloseable {
     private static final int MINUTOS_SESION = 30;
-    /** El último guardado del día es el que queda. */
-    private static final int MINUTOS_HISTORICO = 30;
+    private static final int SEGUNDOS_TAREAS = 60;
 
     private final Tomcat tomcat = new Tomcat();
     private final Base base;
-    private final ScheduledExecutorService tareas = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
+    private final Motor motor;
+    private final ScheduledExecutorService segundoPlano = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
     private boolean cerrado;
 
     /** @param puerto 0 para que el sistema elija uno libre */
     public Servidor(Path datos, int puerto, Clock reloj) throws IOException, LifecycleException {
         base = new Base(datos.resolve("cuadro.db"));
+        motor = new MotorFlowable(datos.resolve("procesos"));
+        Clock local = reloj.withZone(ZoneId.systemDefault());
         try {
             tomcat.setBaseDir(Files.createTempDirectory("cuadro-tomcat").toString());
             tomcat.setPort(puerto);
@@ -54,13 +64,23 @@ public final class Servidor implements AutoCloseable {
             CuadroMando cuadro = new CuadroMando(base);
             Historico historico = new Historico(base, cuadro);
             Usuarios usuarios = new Usuarios(base, reloj);
-            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, cuadro, historico, new Registro(base, reloj))).addMapping("/api/*");
+            Registro registro = new Registro(base, reloj);
+            Correo correo = new Correo(base, new CarteroSmtp(), reloj);
+            Ajustes ajustes = new Ajustes(base);
+            Tareas tareas = new Tareas(base, historico, ajustes, correo, local, ajustes::textos);
+            Agenda agenda = new Agenda(base, correo);
+            Tomcat.addServlet(contexto, "api", new Api(base, usuarios, cuadro, historico, registro, List.of(
+                    new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
+                    new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas()))).addMapping("/api/*");
             Tomcat.addServlet(contexto, "paginas", new Paginas()).addMapping("/");
             tomcat.start();
             if (tomcat.getConnector().getLocalPort() < 0)
                 throw new IOException("No se puede usar el puerto " + puerto + "; quizá la aplicación ya está abierta");
-            tareas.scheduleWithFixedDelay(() -> guardarHistorico(historico, LocalDate.now(reloj.withZone(ZoneId.systemDefault()))),
-                    1, MINUTOS_HISTORICO, TimeUnit.MINUTES);
+            segundoPlano.scheduleWithFixedDelay(() -> {
+                intentar(tareas::hacerPendientes);
+                intentar(() -> agenda.avisar(LocalDateTime.now(local)));
+                intentar(correo::enviarPendientes);
+            }, SEGUNDOS_TAREAS / 2, SEGUNDOS_TAREAS, TimeUnit.SECONDS);
         } catch (IOException | LifecycleException | RuntimeException e) {
             close();
             throw e;
@@ -79,23 +99,24 @@ public final class Servidor implements AutoCloseable {
     public synchronized void close() {
         if (cerrado) return;
         cerrado = true;
-        tareas.close();
+        segundoPlano.close();
         try {
             tomcat.stop();
             tomcat.destroy();
         } catch (LifecycleException e) {
             System.err.println("Al cerrar el servidor: " + e.getMessage());
         } finally {
+            motor.close();
             base.close();
         }
     }
 
-    /** Un fallo se anota y no impide los guardados siguientes. */
-    private void guardarHistorico(Historico historico, LocalDate hoy) {
+    /** Un fallo se anota y no impide los trabajos siguientes. */
+    private static void intentar(Runnable trabajo) {
         try {
-            historico.guardar(hoy, new Ajustes(base).diasHistorico());
+            trabajo.run();
         } catch (RuntimeException e) {
-            System.err.println("Al guardar el histórico: " + e);
+            System.err.println("En segundo plano: " + e);
         }
     }
 

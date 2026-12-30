@@ -1,5 +1,5 @@
 /** Pide datos a la aplicación. Un archivo se envía tal cual. Si algo va mal, lanza un Error con el mensaje para la persona. */
-export async function pedir(ruta, datos, sinConexion = 'Error') {
+export async function pedir(ruta, datos) {
   let respuesta;
   try {
     respuesta = await fetch('api/' + ruta, datos === undefined ? {} : {
@@ -8,7 +8,7 @@ export async function pedir(ruta, datos, sinConexion = 'Error') {
       body: datos instanceof Blob ? datos : JSON.stringify(datos),
     });
   } catch {
-    throw new Error(sinConexion);
+    throw new Error('No se puede conectar con la aplicación');
   }
   const contenido = await respuesta.json();
   if (respuesta.ok) return contenido;

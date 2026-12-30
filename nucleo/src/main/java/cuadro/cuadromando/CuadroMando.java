@@ -258,8 +258,8 @@ public final class CuadroMando {
     }
 
     private void comprobarExiste(String tabla, long id) {
-        if (base.consultar("SELECT 1 FROM " + tabla + " WHERE id = ?", _ -> true, id).isEmpty())
-            throw new ErrorUso("No existe ese " + (tabla.equals("kpi") ? "KPI" : tabla));
+        String nombre = tabla.equals("kpi") ? "KPI" : tabla;
+        if (base.consultar("SELECT 1 FROM " + tabla + " WHERE id = ?", _ -> true, id).isEmpty()) throw new ErrorUso("No existe ese " + nombre);
     }
 
     private static BigDecimal decimal(String texto) {

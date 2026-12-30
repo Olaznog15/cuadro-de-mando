@@ -3,7 +3,9 @@ package cuadro.web;
 import cuadro.util.ErrorUso;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -85,6 +87,30 @@ record Datos(Map<String, Object> valores) {
             // se avisa abajo
         }
         throw new ErrorUso("Fecha no válida en «" + nombre + "»");
+    }
+
+    LocalTime hora(String nombre) {
+        try {
+            return LocalTime.parse(texto(nombre)).truncatedTo(ChronoUnit.MINUTES);
+        } catch (DateTimeParseException e) {
+            throw new ErrorUso("Hora no válida en «" + nombre + "»");
+        }
+    }
+
+    int entero(String nombre) {
+        try {
+            return numero(nombre).intValueExact();
+        } catch (ArithmeticException e) {
+            throw new ErrorUso("Número no válido en «" + nombre + "»");
+        }
+    }
+
+    Integer enteroOpcional(String nombre) {
+        return numeroOpcional(nombre) == null ? null : entero(nombre);
+    }
+
+    <T extends Enum<T>> T opcionOpcional(String nombre, Class<T> tipo) {
+        return textoLibre(nombre, 50).isEmpty() ? null : opcion(nombre, tipo);
     }
 
     <T extends Enum<T>> T opcion(String nombre, Class<T> tipo) {

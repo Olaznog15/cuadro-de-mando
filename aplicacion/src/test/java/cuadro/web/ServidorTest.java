@@ -178,11 +178,101 @@ class ServidorTest {
         }
         for (var ajuste : cuadro.cuadromando.Ajustes.Ajuste.values()) assertTrue(textos.containsKey(ajuste.name()), ajuste.name());
         for (var tipo : cuadro.cuadromando.Estrategia.Tipo.values()) assertTrue(textos.containsKey(tipo.name()), tipo.name());
-        for (String archivo : new String[] {"acceso", "ajustes", "app", "cuadro", "estrategia", "estructura",
-                "excel", "fichas", "filtro", "graficos", "informes", "medir", "paneles", "resultado", "usuarios"}) {
-            var usos = java.util.regex.Pattern.compile("\\bt\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
+        for (Enum<?>[] grupo : new Enum<?>[][] {cuadro.avisos.Tareas.Tipo.values(), cuadro.avisos.Correo.Estado.values(), cuadro.procesos.Tramite.values(), cuadro.mejora.Proyectos.Fase.values()})
+            for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
+        for (var valor : cuadro.avisos.Tareas.Avisar.values()) assertTrue(textos.containsKey("avisar_" + valor), valor.name());
+        for (var valor : cuadro.avisos.Cartero.Seguridad.values()) assertTrue(textos.containsKey("seguridad_" + valor), valor.name());
+        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "cuadro", "estrategia", "estructura",
+                "evaluaciones", "excel", "fichas", "filtro", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "resultado", "usuarios"}) {
+            var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
         }
+    }
+
+    @Test
+    void todosLosIdiomasEstanCompletos() throws Exception {
+        var espanol = Json.leerObjeto(cuadro.datos.Base.leerRecurso("/web/textos/es.json"));
+        List<String> mensajes = mensajesDelPrograma();
+        assertTrue(mensajes.size() > 100, "se leen del código: " + mensajes.size());
+        for (String idioma : new String[] {"en", "de"}) {
+            var textos = Json.leerObjeto(cuadro.datos.Base.leerRecurso("/web/textos/" + idioma + ".json"));
+            for (var texto : espanol.entrySet()) assertEquals(huecos(texto.getValue()), huecos(textos.get(texto.getKey())), idioma + ": " + texto.getKey());
+            assertEquals(List.of(), mensajes.stream().filter(m -> !textos.containsKey(m)).toList(), "sin traducir en " + idioma);
+            for (String mensaje : mensajes) assertEquals(huecos(mensaje), huecos(textos.get(mensaje)), idioma + ": " + mensaje);
+        }
+    }
+
+    /** Los mensajes de error que hay en el código, con {0}, {1}... en las partes que cambian. */
+    private static List<String> mensajesDelPrograma() throws Exception {
+        var error = java.util.regex.Pattern.compile("(?:ErrorUso|ErrorFormula|[^.]\\berror)\\(\\s*(\".*?)\\);", java.util.regex.Pattern.DOTALL);
+        var trozo = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"|([^\"]+)");
+        List<String> mensajes = new java.util.ArrayList<>();
+        for (String modulo : new String[] {"nucleo", "procesos", "correo", "aplicacion"}) {
+            try (var archivos = java.nio.file.Files.walk(Path.of("..", modulo, "src", "main", "java"))) {
+                for (Path archivo : archivos.filter(a -> a.toString().endsWith(".java")).toList()) {
+                    var m = error.matcher(java.nio.file.Files.readString(archivo));
+                    while (m.find()) {
+                        StringBuilder mensaje = new StringBuilder();
+                        int hueco = 0;
+                        var t = trozo.matcher(m.group(1));
+                        while (t.find()) {
+                            if (t.group(1) != null) mensaje.append(t.group(1));
+                            else if (t.group(2).contains("+")) mensaje.append('{').append(hueco++).append('}');
+                        }
+                        mensajes.add(mensaje.toString());
+                    }
+                }
+            }
+        }
+        return mensajes;
+    }
+
+    private static List<String> huecos(Object texto) {
+        assertTrue(texto instanceof String, "falta la traducción");
+        return java.util.regex.Pattern.compile("\\{\\d}").matcher((String) texto).results().map(java.util.regex.MatchResult::group).sorted().toList();
+    }
+
+    @Test
+    void seConfiguraEnOtroIdioma() throws Exception {
+        try (Servidor otro = new Servidor(carpeta.resolve("otro"), 0, Clock.systemUTC())) {
+            HttpClient eva = navegador();
+            URI api = URI.create("http://127.0.0.1:" + otro.puerto() + "/api/");
+            eva.send(HttpRequest.newBuilder(api.resolve("configurar")).header("X-Cuadro", "1").POST(HttpRequest.BodyPublishers.ofString(Json.escribir(
+                    Map.of("cuenta", "eva", "nombre", "Eva", "clave", CLAVE, "ejemplo", true, "idioma", "de")))).build(), HttpResponse.BodyHandlers.ofString());
+            assertTrue(eva.send(HttpRequest.newBuilder(api.resolve("opciones")).build(), HttpResponse.BodyHandlers.ofString()).body().contains("Vertrieb"));
+        }
+    }
+
+    @Test
+    void unProyectoSeApruebaPorPasos() throws Exception {
+        enviar(ana, "fichas", Map.of("tipo", "EMPLEADO", "valores", Map.of("nombre", "Eva Ruiz", "departamento", List.of(2), "superior", List.of())));
+        var tarea = Map.of("fase", "HACER", "nombre", "Visitar clientes", "descripcion", "", "inicio", "2026-01-01", "fin", "2026-02-01", "empleados", List.of("1"));
+        var creado = enviar(ana, "pdca", Map.ofEntries(Map.entry("nombre", "Vender más"), Map.entry("descripcion", ""), Map.entry("inicio", "2026-01-01"), Map.entry("fin", "2026-12-31"),
+                Map.entry("departamentos", List.of(2)), Map.entry("empleados", List.of(1)), Map.entry("kpis", List.of(1)), Map.entry("tareas", List.of(tarea)),
+                Map.entry("mediciones", Map.of("frecuencia", "ANUAL", "desde", "2021-01-01", "hasta", "2021-12-31", "departamento", "", "empleado", ""))));
+        assertEquals("{\"id\":1}", creado.body());
+        assertEquals(200, enviar(ana, "aprobaciones/solicitar", Map.of("tramite", "PDCA", "elemento", 1)).statusCode());
+        for (String paso : List.of("Plan", "Do", "Check", "Action")) {
+            assertTrue(pedir(ana, "aprobaciones").body().contains("\"paso\":\"" + paso + "\""), paso);
+            var detalle = Json.leerObjeto(pedir(ana, "pdca/uno?id=1").body());
+            var pendiente = (Map<?, ?>) ((List<?>) detalle.get("pendientes")).getFirst();
+            assertEquals(200, enviar(ana, "aprobaciones", Map.of("tramite", "PDCA", "elemento", 1, "paso", pendiente.get("id"), "aprobado", true, "seguir", true)).statusCode());
+        }
+        String lista = pedir(ana, "pdca").body();
+        assertTrue(lista.contains("APROBADO") && lista.contains("Vender más (continuación)"), lista);
+        assertTrue(pedir(ana, "pdca/uno?id=1").body().contains("\"nombre\":\"Ventas\""), "incluye el resultado del KPI");
+    }
+
+    @Test
+    void laClaveDelCorreoNoSale() throws Exception {
+        assertEquals(200, enviar(ana, "correo", Map.of("activo", false, "servidor", "smtp.example.org", "puerto", "587", "seguridad", "STARTTLS",
+                "usuario", "ana", "clave", "secreto-del-correo", "remitente", "ana@example.org")).statusCode());
+        String correo = pedir(ana, "correo").body();
+        assertTrue(correo.contains("\"conClave\":true") && !correo.contains("secreto-del-correo"), correo);
+        assertEquals(400, enviar(ana, "tareas", Map.of("nombre", "x", "tipo", "HISTORICO", "activa", true, "hora", 25, "avisar", "NUNCA", "frecuencia", "ANUAL")).statusCode());
+        assertEquals(200, enviar(ana, "tareas/hacer", Map.of("id", 1)).statusCode());
+        assertEquals(200, enviar(ana, "notas", Map.of("fecha", "2026-05-01", "desde", "09:00", "hasta", "10:00", "titulo", "Reunión")).statusCode());
+        assertTrue(pedir(ana, "notas?mes=2026-05-01").body().contains("Reunión"));
     }
 
     @Test

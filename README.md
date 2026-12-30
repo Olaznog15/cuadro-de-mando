@@ -18,13 +18,15 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
 - Archivos de los KPI, colores y textos de los informes
 - Cuentas y roles, que pueden limitar los departamentos y empleados que se consultan
+- Proyectos PDCA y evaluación 360, con aprobación por pasos según un proceso BPMN que se puede cambiar
+- Tareas programadas, correo, agenda de notas y anuncios
+- Español, inglés y alemán en la interfaz, los avisos y los correos
 
 ## Qué falta
 
-- PDCA, evaluación 360, aprobaciones, tareas programadas y correo
 - Pronósticos, espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
 - Fórmulas y agregaciones con código, integraciones y panel incrustado
-- Los otros 11 idiomas y los instaladores
+- El resto de idiomas de bamboobsc y los instaladores
 
 ## Ponerlo en marcha
 
@@ -42,13 +44,30 @@ Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta.
 
 | Carpeta | Contenido |
 |---|---|
-| `nucleo` | Cálculo, base de datos SQLite y cuentas. No sabe nada de la web |
+| `nucleo` | Cálculo, base de datos SQLite, cuentas, proyectos y avisos. No sabe nada de la web |
+| `procesos` | Motor de procesos Flowable, con su propia base de datos H2 |
+| `correo` | Envío por SMTP |
 | `aplicacion` | Servidor Tomcat, API y páginas, escritas en HTML, CSS y JavaScript sin compilar |
 
-Los procesos BPMN, las plantillas de informes, las fórmulas con código, OLAP y las integraciones irán en módulos propios.
+Las plantillas de informes, las fórmulas con código, OLAP y las integraciones irán en módulos propios.
 
 El esquema de la base de datos está en `nucleo/src/main/resources/esquema`. Para cambiarlo se añade un archivo con el
 número siguiente; los ya publicados no se tocan.
+
+## Idiomas
+
+Los textos están en `aplicacion/src/main/resources/web/textos`, un archivo por idioma. Para añadir otro, copia `en.json`,
+tradúcelo y añade su línea en `IDIOMAS`, en `idioma.js`. Las pruebas comprueban que no falte ningún texto en inglés y
+alemán. Los datos que escribe cada persona no se traducen.
+
+## Procesos y correo
+
+Los procesos que se suban solo pueden usar tareas de usuario, decisiones con comparaciones sencillas, inicio y fin. Así
+un archivo ajeno no puede ejecutar código.
+
+La contraseña del correo se guarda sin cifrar en la carpeta de datos, porque hace falta para enviar. Conviene usar una
+contraseña de aplicación. Las tareas y los correos solo salen mientras la aplicación está abierta; lo que tocaba con ella
+cerrada se hace una vez al abrirla.
 
 ## Fórmulas simples
 
@@ -76,6 +95,8 @@ Las pruebas comparan el cálculo con los resultados de bamboobsc 0.7.8. Solo cam
 | Día sin guardar en el histórico | Aparece como 0 | Aparece vacío |
 | Límites de departamentos por rol | Solo se quitan de las listas | También se comprueban al consultar |
 | Informe por departamento o personal | Muestra un semestre o el año | Muestra los dos semestres y el año |
+| Rechazar un paso de aprobación | El motivo es opcional | El motivo es obligatorio |
+| Correo que no se puede enviar | Se insiste hasta fin de mes y se abandona sin avisar | Se intenta 8 veces, cada vez más espaciadas, y se puede reintentar |
 | Consultar la API | Sin contraseña | Hace falta una cuenta con permiso |
 
 ## Licencia

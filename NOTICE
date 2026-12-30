@@ -8,9 +8,18 @@ Proceden de bamboobsc, con cambios:
 - las cifras de ejemplo de nucleo/src/main/resources/ejemplo/datos.sql;
 - los resultados de nucleo/src/test/resources/referencia-bamboobsc.json,
   obtenidos al ejecutar la versión 0.7.8.
+Sin cambios: los dos procesos BPMN de procesos/src/main/resources/procesos.
 
 Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/externo:
 - echarts.esm.min.js: Apache ECharts 6.1.0, Copyright 2017-2026 The Apache Software Foundation,
   licencia Apache 2.0. Contiene partes de d3 con licencia BSD. Los textos están en la carpeta licencias.
 - mundo.json: fronteras de Natural Earth (dominio público), tomadas del paquete world-atlas 2.0.2
   (Copyright 2013-2019 Michael Bostock, licencia ISC, en licencias) y pasadas a GeoJSON.
+
+Al compilar se añaden estas bibliotecas, sin modificar, en aplicacion/target/lib:
+- Apache Tomcat, Flowable, SQLite JDBC, Spring, Jackson, MyBatis, Joda-Time, Java UUID Generator, JSpecify,
+  JCL over SLF4J y Apache Commons: licencia Apache 2.0.
+- H2 Database Engine: licencia MPL 2.0 o EPL 1.0. Código fuente en https://github.com/h2database/h2database
+- Angus Mail, Angus Activation, Jakarta Mail y Jakarta Activation: licencia EPL 2.0 o BSD de 3 cláusulas.
+  Código fuente en https://github.com/eclipse-ee4j
+- SLF4J: licencia MIT.

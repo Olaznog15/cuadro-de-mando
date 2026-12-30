@@ -1,0 +1,9 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>cuadro</groupId><artifactId>cuadro-de-mando</artifactId><version>0.1.0</version></parent>
+  <artifactId>correo</artifactId>
+  <dependencies>
+    <dependency><groupId>cuadro</groupId><artifactId>nucleo</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.eclipse.angus</groupId><artifactId>angus-mail</artifactId></dependency>
+  </dependencies>
+</project>

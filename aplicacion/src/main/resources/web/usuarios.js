@@ -1,18 +1,10 @@
-import { avisar, elegir, formulario, intentar, pedir, principal, t } from './comun.js';
-import { boton, campo, casilla, el, lista } from './dom.js';
+import { accion, avisar, elegir, formulario, grupo, intentar, marcadas, pedir, principal, t, tabla, texto } from './comun.js';
+import { boton, campo, el, lista } from './dom.js';
 
 const nombres = (todos, ids) => todos.filter(o => ids.includes(o.id)).map(o => o.nombre).join(', ');
-const grupo = (nombre, leyenda, opciones, elegidas) => el('fieldset', { 'data-grupo': nombre }, el('legend', {}, leyenda),
-  opciones.map(([valor, texto]) => casilla(texto, { value: valor, checked: elegidas.map(String).includes(valor) })));
-const marcadas = (form, nombre) => [...form.querySelectorAll(`[data-grupo=${nombre}] :checked`)].map(c => c.value);
-const tabla = (columnas, filas) => el('div', { class: 'tabla' }, el('table', {},
-  el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t(c))), el('th', {}))), el('tbody', {}, filas)));
-const texto = contenido => el('td', { class: 'izquierda' }, contenido);
-
 export async function verUsuarios() {
   const datos = await pedir('usuarios');
   const { usuarios, roles, permisos, departamentos, empleados } = datos;
-  const accion = (clave, hacer) => boton(t(clave), { class: 'discreto', type: 'button', onclick: () => intentar(hacer) });
   principal.replaceChildren(el('h1', {}, t('usuarios')),
     formulario({}, async ({ rol, ...cuenta }) => {
       await pedir('usuarios', { ...cuenta, roles: [rol] });
@@ -34,7 +26,7 @@ export async function verUsuarios() {
 }
 
 function editar(nombre, guardar, borrar, ...campos) {
-  principal.replaceChildren(el('h1', {}, t('editar_') + ' ' + nombre), formulario({ class: 'columna ancha' }, async (datos, form) => {
+  principal.replaceChildren(el('h1', {}, t('editar_de', nombre)), formulario({ class: 'columna ancha' }, async (datos, form) => {
     await guardar(datos, form);
     avisar(t('guardado'));
     await verUsuarios();

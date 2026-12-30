@@ -1,5 +1,7 @@
-import { verClave, verConfigurar, verEntrar } from './acceso.js';
+import { elegirIdioma, verClave, verConfigurar, verEntrar } from './acceso.js';
+import { mostrarAnuncios, verAgenda } from './agenda.js';
 import { verAjustes } from './ajustes.js';
+import { verAutomatico } from './automatico.js';
 import { intentar, pedir, sesion, t } from './comun.js';
 import { verCuadro } from './cuadro.js';
 import { el } from './dom.js';
@@ -8,6 +10,7 @@ import { verEstrategia } from './estrategia.js';
 import { verOrganizacion } from './fichas.js';
 import { olvidarFiltro } from './filtro.js';
 import { verMedir } from './medir.js';
+import { verMejora } from './mejora.js';
 import { verUsuarios } from './usuarios.js';
 
 /** Dirección de cada pantalla, permiso que necesita y función que la dibuja. */
@@ -16,8 +19,9 @@ const PANTALLAS = {
   // Se cargan al abrirlas porque llevan la biblioteca de gráficos.
   paneles: ['VER', async () => (await import('./paneles.js')).verPaneles()],
   informes: ['VER', async () => (await import('./informes.js')).verInformes()],
-  estrategia: ['VER', verEstrategia], medir: ['MEDIR', verMedir], estructura: ['EDITAR', verEstructura],
+  estrategia: ['VER', verEstrategia], mejora: ['VER', verMejora], agenda: ['VER', verAgenda], medir: ['MEDIR', verMedir], estructura: ['EDITAR', verEstructura],
   organizacion: ['EDITAR', verOrganizacion], usuarios: ['ADMINISTRAR', verUsuarios],
+  automatico: ['ADMINISTRAR', verAutomatico],
   ajustes: ['ADMINISTRAR', verAjustes], clave: ['VER', verClave],
 };
 const cabecera = document.querySelector('header');
@@ -41,12 +45,17 @@ async function navegar() {
   cabecera.querySelector('nav').replaceChildren(...permitidas.map(p =>
     el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, t(p))));
   await intentar(PANTALLAS[actual][1]);
+  await intentar(mostrarAnuncios);
 }
 
+document.title = t('aplicacion');
+document.querySelector('#titulo').textContent = t('aplicacion');
+document.querySelector('#idioma').append(elegirIdioma());
 document.querySelector('#salir').textContent = t('salir');
 document.querySelector('#salir').addEventListener('click', () => intentar(async () => {
   await pedir('salir', {});
   olvidarFiltro();
+  document.querySelector('#anuncios').hidden = true;
   await iniciar();
 }));
 addEventListener('hashchange', navegar);

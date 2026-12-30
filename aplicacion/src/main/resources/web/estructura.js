@@ -9,7 +9,7 @@ export async function verEstructura() {
   const filas = await Promise.all(NIVELES.map(async ([tipo]) => (await pedir('fichas?tipo=' + tipo)).filas));
   principal.replaceChildren(
     el('div', { class: 'titulo' }, el('h1', {}, t('estructura')),
-      boton(t('crear_') + ' ' + t('VISION'), { onclick: () => intentar(() => editar('VISION', null, verEstructura)) })),
+      boton(t('crear_de', t('VISION')), { onclick: () => intentar(() => editar('VISION', null, verEstructura)) })),
     ...filas[0].map(vision => elemento(filas, 0, vision)),
     ...(filas[0].length ? [] : [el('p', { class: 'nota' }, t('vacio'))]),
     await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'texto'], verEstructura),
@@ -23,7 +23,7 @@ function elemento(filas, nivel, fila) {
     el('div', { class: 'linea' }, el('span', {}, el('small', { title: t(tipo) }, fila.codigo), ' ', fila.nombre,
       fila.peso === undefined || fila.activo === false ? null : el('small', {}, ` · ${fila.peso} %`),
       fila.activo === false ? el('small', {}, ' (' + t('inactivo') + ')') : null),
-    boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_') + ' ' + fila.nombre, onclick: () => intentar(() => editar(tipo, fila, verEstructura)) }),
+    boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', fila.nombre), onclick: () => intentar(() => editar(tipo, fila, verEstructura)) }),
     siguiente ? boton('+ ' + t(siguiente[0]), {
       class: 'discreto',
       onclick: () => intentar(() => editar(siguiente[0], null, verEstructura, { [siguiente[1]]: fila.id })),

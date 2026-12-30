@@ -4,6 +4,8 @@
   <artifactId>aplicacion</artifactId>
   <dependencies>
     <dependency><groupId>cuadro</groupId><artifactId>nucleo</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>cuadro</groupId><artifactId>procesos</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>cuadro</groupId><artifactId>correo</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.apache.tomcat.embed</groupId><artifactId>tomcat-embed-core</artifactId></dependency>
   </dependencies>
   <build>

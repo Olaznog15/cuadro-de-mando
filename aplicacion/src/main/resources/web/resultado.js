@@ -1,9 +1,9 @@
-import { numero, pedir, t } from './comun.js';
+import { numero, pedir, t, traducir } from './comun.js';
 import { boton, el } from './dom.js';
 import { exportar } from './excel.js';
 
 const mostrar = r => r.estado === 'CORRECTA' ? numero.format(r.valor) : t(r.estado);
-const explicar = r => [r.estado === 'CORRECTA' && r.cobertura < 100 ? t('cobertura', r.cobertura) : '', ...r.avisos].filter(Boolean).join('\n');
+const explicar = r => [r.estado === 'CORRECTA' && r.cobertura < 100 ? t('cobertura', r.cobertura) : '', ...r.avisos.map(traducir)].filter(Boolean).join('\n');
 
 /** Celda con una puntuación. El valor exacto va aparte para que Excel lo reciba como número. */
 export function celda(r) {

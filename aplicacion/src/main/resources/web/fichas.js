@@ -42,7 +42,7 @@ export async function editar(tipo, fila, volver, valores = {}) {
     avisar(t('crear_antes', t('campo_' + falta.nombre)), true);
     return;
   }
-  principal.replaceChildren(el('h1', {}, t(fila ? 'editar_' : 'crear_') + ' ' + t(tipo)),
+  principal.replaceChildren(el('h1', {}, t(fila ? 'editar_de' : 'crear_de', t(tipo))),
     formulario({ class: 'columna ancha' }, async (recibidos, form) => {
       for (const grupo of form.querySelectorAll('[data-enlaces]'))
         recibidos[grupo.dataset.enlaces] = [...grupo.querySelectorAll(':checked')].map(c => c.value);
@@ -50,7 +50,7 @@ export async function editar(tipo, fila, volver, valores = {}) {
       avisar(t('guardado'));
       await volver();
     },
-    campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico') }),
+    campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico_codigo') }),
     campos.map(c => control(c, datos[c.nombre], enlaces)),
     el('div', { class: 'acciones' }, boton(t('guardar')),
       boton(t('cancelar'), { type: 'button', class: 'discreto', onclick: () => intentar(volver) }),
@@ -73,7 +73,7 @@ async function verAdjuntos(kpi) {
     seccion.replaceChildren(el('h2', {}, t('adjuntos')), el('ul', {}, adjuntos.filter(a => a.kpi === kpi.id).map(a => el('li', {},
       el('a', { href: 'api/adjunto?id=' + a.id, target: '_blank', rel: 'noopener' }, a.nombre), ' ',
       boton(t('eliminar'), {
-        type: 'button', class: 'discreto', 'aria-label': t('eliminar') + ' ' + a.nombre,
+        type: 'button', class: 'discreto', 'aria-label': t('eliminar_de', a.nombre),
         onclick: () => intentar(async () => {
           if (!confirm(t('confirmar', a.nombre))) return;
           await pedir('adjuntos/borrar', { id: a.id });
@@ -105,11 +105,11 @@ export async function tabla(tipo, titulo, columnas, volver) {
   };
   return el('section', {},
     el('div', { class: 'titulo' }, el('h2', {}, t(titulo)),
-      boton(t('crear_') + ' ' + t(tipo), { onclick: () => intentar(() => editar(tipo, null, volver)) })),
+      boton(t('crear_de', t(tipo)), { onclick: () => intentar(() => editar(tipo, null, volver)) })),
     filas.length ? el('div', { class: 'tabla' }, el('table', {},
       el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t('campo_' + c))), el('th', {}))),
       el('tbody', {}, filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
-        el('td', {}, boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_') + ' ' + f.nombre, onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
+        el('td', {}, boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
       :
       el('p', { class: 'nota' }, t('vacio')));
 }

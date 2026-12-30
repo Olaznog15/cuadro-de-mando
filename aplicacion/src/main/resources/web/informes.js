@@ -1,4 +1,4 @@
-import { conPestanas, elegir, formulario, FRECUENCIAS, pedir, t } from './comun.js';
+import { conPestanas, elegir, formulario, fechaCorta, FRECUENCIAS, hoy, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { lugar, pedirOpciones } from './filtro.js';
 import { AYUDA, AZUL, cifra, corto, ejeTexto, ejeValor, ESCALA, grafico, ROJO } from './graficos.js';
@@ -7,8 +7,6 @@ import { celda, coloresCabecera, marca, pedirAjustes, salidas, titulo } from './
 export const verInformes = conPestanas('informes', {
   de_departamento: c => verAnual(c, 'departamento'), personal: c => verAnual(c, 'empleado'), tendencias: verTendencias, historico: verHistorico,
 });
-
-const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
 /** Informe de un año con las puntuaciones de cada semestre y del año. */
 async function verAnual(contenido, tipo) {
@@ -132,7 +130,7 @@ async function verHistorico(contenido) {
 
 function pintarHistorico({ dias, series }, resultado) {
   if (!series.length) return [el('p', {}, t('sin_historico'))];
-  const etiquetas = dias.map(d => d.slice(8) + '/' + d.slice(5, 7));
+  const etiquetas = dias.map(fechaCorta);
   const valores = series.flatMap(s => s.valores).filter(v => v != null);
   const lineas = series.map(s => el('article', { class: 'panel' }, el('h3', {}, s.nombre), grafico({
     grid: { left: 4, right: 12, top: 10, bottom: 4, containLabel: true }, tooltip: { ...AYUDA, trigger: 'axis', valueFormatter: cifra },

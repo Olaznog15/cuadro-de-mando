@@ -1,6 +1,8 @@
 package cuadro.web;
 
 import cuadro.calculo.Frecuencia;
+import cuadro.cuadromando.Ajustes;
+import cuadro.cuadromando.Ajustes.Ajuste;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.CuadroMando.Opcion;
 import cuadro.cuadromando.Ejemplo;
@@ -20,11 +22,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 
 /** Direcciones que usa la interfaz. Reciben y devuelven JSON. */
 final class Api extends HttpServlet {
@@ -32,9 +34,6 @@ final class Api extends HttpServlet {
     private static final int CUERPO_MAXIMO = 64 * 1024;
     private static final String USUARIO = "usuario";
     private static final String SESION = "sesion";
-
-    /** @param permiso lo que hace falta para usarla; null si es pública */
-    private record Ruta(Permiso permiso, Function<Peticion, Object> accion) {}
 
     private static final class SinAcceso extends RuntimeException {
         private static final long serialVersionUID = 1L;
@@ -51,7 +50,8 @@ final class Api extends HttpServlet {
     private final transient Registro registro;
     private final transient Map<String, Ruta> rutas;
 
-    Api(Base base, Usuarios usuarios, CuadroMando cuadro, Historico historico, Registro registro) {
+    /** @param partes rutas de otras partes de la aplicación */
+    Api(Base base, Usuarios usuarios, CuadroMando cuadro, Historico historico, Registro registro, List<Map<String, Ruta>> partes) {
         this.base = base;
         this.usuarios = usuarios;
         this.cuadro = cuadro;
@@ -59,7 +59,7 @@ final class Api extends HttpServlet {
         ApiFichas fichas = new ApiFichas(base, new Fichas(base), registro);
         ApiInformes informes = new ApiInformes(base, usuarios, cuadro, historico, registro);
         ApiUsuarios cuentas = new ApiUsuarios(base, usuarios, cuadro, registro);
-        this.rutas = Map.ofEntries(
+        this.rutas = new HashMap<>(Map.ofEntries(
                 Map.entry("GET /estado", new Ruta(null, this::estado)),
                 Map.entry("POST /configurar", new Ruta(null, this::configurar)),
                 Map.entry("POST /entrar", new Ruta(null, this::entrar)),
@@ -90,7 +90,8 @@ final class Api extends HttpServlet {
                 Map.entry("POST /usuarios/editar", new Ruta(Permiso.ADMINISTRAR, cuentas::editar)),
                 Map.entry("POST /usuarios/activar", new Ruta(Permiso.ADMINISTRAR, cuentas::activar)),
                 Map.entry("POST /roles", new Ruta(Permiso.ADMINISTRAR, cuentas::guardarRol)),
-                Map.entry("POST /roles/borrar", new Ruta(Permiso.ADMINISTRAR, cuentas::borrarRol)));
+                Map.entry("POST /roles/borrar", new Ruta(Permiso.ADMINISTRAR, cuentas::borrarRol))));
+        partes.forEach(rutas::putAll);
     }
 
     @Override
@@ -176,6 +177,10 @@ final class Api extends HttpServlet {
             Usuario nuevo = usuarios.crearPrimero(d.texto("cuenta"), d.texto("nombre"), d.texto("clave"));
             Ejemplo.cargarFormula(base);
             if (d.si("ejemplo")) Ejemplo.cargarDatos(base);
+            Ajustes ajustes = new Ajustes(base);
+            if (d.valores().containsKey("idioma")) ajustes.guardar(Map.of(Ajuste.IDIOMA, d.texto("idioma")));
+            Ejemplo.traducir(base, ajustes.textos());
+            ajustes.guardar(Map.of(Ajuste.NIVELES_PERSONAL, ajustes.textos().traducir(ajustes.leer().get(Ajuste.NIVELES_PERSONAL))));
             registro.anotar(nuevo.cuenta(), "CONFIGURAR", d.si("ejemplo") ? "Con datos de ejemplo" : "Sin datos");
             return nuevo;
         });

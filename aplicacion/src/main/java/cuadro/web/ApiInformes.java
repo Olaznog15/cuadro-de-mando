@@ -16,8 +16,6 @@ import cuadro.datos.Base;
 import cuadro.datos.Registro;
 import cuadro.seguridad.Usuarios;
 import cuadro.util.ErrorUso;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -28,13 +26,11 @@ import java.util.Map;
 
 /** Parte de la API que consulta resultados: informe, tendencias, histórico, estrategia, adjuntos y ajustes. */
 final class ApiInformes {
-    private static final int ADJUNTO_MAXIMO = 20 * 1024 * 1024;
     private static final int NOMBRE_MAXIMO = 200;
     private static final int DAFO_MAXIMO = 2_000;
     private static final int AJUSTE_MAXIMO = 500;
     private static final int LADO_MAPA = 10_000;
 
-    private final Base base;
     private final Usuarios usuarios;
     private final Registro registro;
     private final CuadroMando cuadro;
@@ -45,7 +41,6 @@ final class ApiInformes {
     private final Ajustes ajustes;
 
     ApiInformes(Base base, Usuarios usuarios, CuadroMando cuadro, Historico historico, Registro registro) {
-        this.base = base;
         this.usuarios = usuarios;
         this.registro = registro;
         this.cuadro = cuadro;
@@ -129,13 +124,7 @@ final class ApiInformes {
     Object guardarAdjunto(Peticion p) {
         Datos d = p.datos();
         d.texto("nombre");
-        byte[] contenido;
-        try {
-            contenido = p.http().getInputStream().readNBytes(ADJUNTO_MAXIMO + 1);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        if (contenido.length > ADJUNTO_MAXIMO) throw new ErrorUso("El archivo no puede superar 20 MB");
+        byte[] contenido = p.archivo();
         String nombre = d.textoLibre("nombre", NOMBRE_MAXIMO);
         return cambiar(p, "ADJUNTAR", d.id("kpi") + " " + nombre, () -> adjuntos.guardar(d.id("kpi"), nombre, contenido));
     }
@@ -162,11 +151,8 @@ final class ApiInformes {
     }
 
     private Object cambiar(Peticion p, String accion, String detalle, Runnable cambio) {
-        return base.transaccion(() -> {
-            cambio.run();
-            registro.anotar(p.usuario().cuenta(), accion, detalle);
-            return Map.of();
-        });
+        registro.cambiar(p.usuario().cuenta(), accion, detalle, cambio);
+        return Map.of();
     }
 
     /** Lee el filtro y comprueba que la cuenta puede consultar esos datos. */
@@ -187,7 +173,7 @@ final class ApiInformes {
         return n.intValue();
     }
 
-    private static Map<String, Object> nodo(Informe.Nodo n) {
+    static Map<String, Object> nodo(Informe.Nodo n) {
         Map<String, Object> json = resultado(n.puntuacion(), n.color());
         json.put("id", n.id());
         json.put("nombre", n.nombre());
