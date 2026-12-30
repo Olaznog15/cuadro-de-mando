@@ -36,7 +36,7 @@ import java.util.stream.Stream;
  * <p>Si a la hora prevista estaba cerrada, los hace una vez al abrirse.
  */
 public final class Tareas {
-    public enum Tipo { HISTORICO, AVISO_PUNTUACIONES, PROGRAMA, TRANSFERENCIA }
+    public enum Tipo { HISTORICO, AVISO_PUNTUACIONES, PROGRAMA, TRANSFERENCIA, COPIA }
 
     public enum Avisar { NUNCA, FALLO, EXITO, SIEMPRE }
 
@@ -71,17 +71,19 @@ public final class Tareas {
     private final Correo correo;
     private final Interprete interprete;
     private final Transferencias transferencias;
+    private final Runnable copiar;
     private final Clock reloj;
     private final Supplier<Textos> textos;
 
-    /** @param reloj con la zona horaria de este equipo @param textos los del idioma de los correos */
-    public Tareas(Base base, Historico historico, Ajustes ajustes, Correo correo, Interprete interprete, Transferencias transferencias, Clock reloj, Supplier<Textos> textos) {
+    /** @param copiar hace una copia de seguridad @param reloj con la zona horaria de este equipo @param textos los del idioma de los correos */
+    public Tareas(Base base, Historico historico, Ajustes ajustes, Correo correo, Interprete interprete, Transferencias transferencias, Runnable copiar, Clock reloj, Supplier<Textos> textos) {
         this.base = base;
         this.historico = historico;
         this.ajustes = ajustes;
         this.correo = correo;
         this.interprete = interprete;
         this.transferencias = transferencias;
+        this.copiar = copiar;
         this.reloj = reloj;
         this.textos = textos;
     }
@@ -145,6 +147,7 @@ public final class Tareas {
                 case HISTORICO -> historico.guardar(ahora().toLocalDate(), ajustes.diasHistorico());
                 case AVISO_PUNTUACIONES -> avisarPuntuaciones(t.aviso());
                 case PROGRAMA -> hacerPrograma(t);
+                case COPIA -> copiar.run();
                 case TRANSFERENCIA -> enviarResultado(t, transferencias.hacer(t.transferencia()), "");
             }
         } catch (RuntimeException e) {

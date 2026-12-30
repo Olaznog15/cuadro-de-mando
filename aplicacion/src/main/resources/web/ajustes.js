@@ -1,14 +1,16 @@
-import { avisar, formulario, pedir, principal, t } from './comun.js';
+import { accion, avisar, conPestanas, formulario, intentar, momento, nada, numero, pedir, t, tabla, texto } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { IDIOMAS } from './idioma.js';
 
-export async function verAjustes() {
-  const { ajustes, colores } = await pedir('ajustes');
+export const verAjustes = conPestanas('ajustes', { textos: verTextos, copias: verCopias });
+
+async function verTextos(contenido) {
+  const { ajustes: { CARPETA_COPIAS: _, ...ajustes }, colores } = await pedir('ajustes');
   const guardado = async () => {
     avisar(t('guardado'));
-    await verAjustes();
+    await verTextos(contenido);
   };
-  principal.replaceChildren(el('h1', {}, t('ajustes')), formularioColores(colores, guardado),
+  contenido.replaceChildren(formularioColores(colores, guardado),
     formulario({ class: 'columna ancha' }, async datos => {
       await pedir('ajustes', datos);
       await guardado();
@@ -52,4 +54,40 @@ function formularioColores(colores, guardado) {
   el('div', { class: 'tabla' }, el('table', { class: 'compacta' }, el('thead', {}, el('tr', {}, ['desde_puntos', 'color_texto', 'color_fondo', 'muestra'].map(c => el('th', { class: 'izquierda' }, t(c))), el('th', {}))), cuerpo)),
   el('div', { class: 'acciones' }, boton(t('guardar')),
     boton(t('agregar_color'), { type: 'button', class: 'discreto', onclick: () => cuerpo.append(fila({ desde: '', texto: '#1c2b30', fondo: '#ffffff' })) })));
+}
+
+/** Copias de seguridad de todos los datos. */
+async function verCopias(contenido) {
+  const [{ copias, carpeta, preparada }, { ajustes }] = await Promise.all([pedir('copias'), pedir('ajustes')]);
+  const abrir = () => verCopias(contenido);
+  const recuperar = async (ruta, datos) => {
+    if (!confirm(t('confirmar_recuperar'))) return;
+    await pedir(ruta, datos);
+    await abrir();
+    scrollTo(0, 0);
+  };
+  contenido.replaceChildren(preparada ? el('div', { class: 'panel destacado' }, el('h2', {}, t('copia_preparada')), el('p', {}, t('copia_preparada_nota')),
+    accion('no_recuperar', async () => {
+      await pedir('copias/cancelar', {});
+      await abrir();
+    })) : '',
+  el('div', { class: 'acciones barra' }, accion('hacer_copia', async () => {
+    await pedir('copias/hacer', {});
+    avisar(t('hecho'));
+    await abrir();
+  }, '')), el('p', { class: 'nota' }, t('copias_nota')),
+  copias.length ? tabla(['momento', 'tamano'], copias.map(c => el('tr', {}, el('td', {}, momento(c.instante)), texto(numero.format(c.bytes / 1024 / 1024) + ' MB'),
+    el('td', {}, accion('descargar', () => el('a', { href: 'api/copias/bajar?nombre=' + c.nombre, download: c.nombre }).click()), ' ',
+      accion('recuperar', () => recuperar('copias/recuperar', { nombre: c.nombre })))))) : nada('sin_copias'),
+  formulario({ class: 'columna ancha separado' }, async datos => {
+    await pedir('ajustes', { ...ajustes, ...datos });
+    avisar(t('guardado'));
+    await abrir();
+  }, el('h2', {}, t('donde_copias')), el('p', { class: 'nota' }, t('donde_copias_nota')), campo(t('CARPETA_COPIAS'), { name: 'CARPETA_COPIAS', value: ajustes.CARPETA_COPIAS, placeholder: carpeta, required: false, maxlength: 500 }), boton(t('guardar'))),
+  el('label', { class: 'subir separado' }, t('recuperar_archivo'), el('input', {
+    type: 'file', accept: '.zip',
+    onchange: ({ target }) => intentar(async () => {
+      if (target.files[0]) await recuperar('copias/subir', target.files[0]);
+    }),
+  })));
 }

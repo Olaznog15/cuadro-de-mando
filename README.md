@@ -32,11 +32,12 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Entrada con las cuentas de la empresa, en LDAP o Active Directory
 - Transferencias de archivos con servidores SFTP, FTPS y FTP, a mano o a una hora
 - Registro de quién ha entrado y qué ha cambiado
+- Copias de seguridad diarias, que se recuperan desde la propia aplicación
 - Español, inglés y alemán en la interfaz, los avisos y los correos
 
 ## Qué falta
 
-- El resto de idiomas de bamboobsc y los instaladores
+- El resto de idiomas de bamboobsc
 
 ## Ponerlo en marcha
 
@@ -48,7 +49,16 @@ Hacen falta Java 25 y Maven.
 Después, abre http://localhost:8321 y crea la primera cuenta. Los datos se guardan en `CuadroDeMando`, dentro de tu
 carpeta personal. Se pueden cambiar la carpeta con `CUADRO_DATOS` y el puerto con `CUADRO_PUERTO`.
 
-Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta.
+### Copias de seguridad
+
+Cada día se guarda una copia de todos los datos y se conservan las 14 últimas. En Ajustes se pueden guardar en otro disco, bajar y
+recuperar. No incluyen las subcarpetas `archivos`, `controladores` y `lenguajes`.
+
+### Instaladores
+
+`instalador/crear.sh 1.0.0`, después de `mvn package`, crea el del sistema en el que se ejecuta: `.msi` en Windows (con WiX), `.dmg`
+en macOS y `.deb` en Linux. Llevan su propio Java. GitHub crea los tres con la acción «Instaladores». No están firmados, así que
+Windows y macOS avisan la primera vez que se abren.
 
 ## Cómo está organizado
 
@@ -59,6 +69,7 @@ Para hacer una copia de seguridad, cierra la aplicación y copia esa carpeta.
 | `correo` | Envío por SMTP |
 | `archivos` | Conexión con servidores SFTP, FTPS y FTP |
 | `codigo` | Código en Groovy, BeanShell, Python y R, informes en PDF, formularios y cubos, en un proceso aparte |
+| `instalador` | Creación de los instaladores |
 | `aplicacion` | Servidor Tomcat, API y páginas, escritas en HTML, CSS y JavaScript sin compilar |
 
 La carpeta `repositorio` guarda cuatro bibliotecas que ya no están en Maven Central.

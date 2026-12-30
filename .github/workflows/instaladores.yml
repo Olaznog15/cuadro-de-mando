@@ -1,0 +1,38 @@
+name: Instaladores
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: ['instalador/**', '.github/workflows/instaladores.yml']
+permissions:
+  contents: read
+jobs:
+  crear:
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.sistema }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: mvn -B -q package -DskipTests
+      # macOS no admite versiones que empiecen por 0.
+      - run: instalador/crear.sh "$([[ "$GITHUB_REF_TYPE" == tag ]] && echo "${GITHUB_REF_NAME#v}" || echo 1.0.0)"
+      - run: instalador/probar.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador-${{ matrix.sistema }}
+          path: |
+            instalador/salida/*.msi
+            instalador/salida/*.dmg
+            instalador/salida/*.deb
+          retention-days: 14

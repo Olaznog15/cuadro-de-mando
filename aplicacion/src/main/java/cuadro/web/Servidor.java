@@ -8,12 +8,14 @@ import cuadro.avisos.Tareas;
 import cuadro.codigo.ProcesoAparte;
 import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Ajustes;
+import cuadro.cuadromando.Ajustes.Ajuste;
 import cuadro.cuadromando.CuadroMando;
 import cuadro.cuadromando.Disenos;
 import cuadro.cuadromando.Espacios;
 import cuadro.cuadromando.Fichas;
 import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
+import cuadro.datos.Copias;
 import cuadro.datos.Registro;
 import cuadro.flowable.MotorFlowable;
 import cuadro.procesos.Aprobaciones;
@@ -64,6 +66,7 @@ public final class Servidor implements AutoCloseable {
 
     /** @param puerto 0 para que el sistema elija uno libre */
     public Servidor(Path datos, int puerto, Clock reloj) throws IOException, LifecycleException {
+        Copias.recuperar(datos, reloj);
         base = new Base(datos.resolve("cuadro.db"));
         motor = new MotorFlowable(datos.resolve("procesos"));
         consultas = new Consultas(base, datos.resolve("controladores"));
@@ -93,13 +96,15 @@ public final class Servidor implements AutoCloseable {
             Llaves llaves = new Llaves(base, usuarios, reloj);
             Correo correo = new Correo(base, new CarteroSmtp(), local);
             Ajustes ajustes = new Ajustes(base);
+            Copias copias = new Copias(base, motor::copiar, datos, () -> ajustes.leer().get(Ajuste.CARPETA_COPIAS), local);
             Transferencias transferencias = new Transferencias(base, new ConectorRemoto(), tareasConCodigo, datos.resolve("archivos"), local);
-            Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, transferencias, local, ajustes::textos);
+            Tareas tareas = new Tareas(base, historico, ajustes, correo, tareasConCodigo, transferencias, copias::hacer, local, ajustes::textos);
             Agenda agenda = new Agenda(base, correo);
             Api api = new Api(base, usuarios, llaves, consultas, new Fichas(base, programas), cuadro, historico, registro, List.of(
                     new ApiProgramas(programas, registro).rutas(),
                     new ApiDisenos(new Disenos(base, consultas, documentos), registro).rutas(),
                     new ApiConexiones(usuarios, llaves, transferencias, registro).rutas(),
+                    new ApiCopias(copias, registro).rutas(),
                     new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
                     new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas(),
                     new ApiConsultas(consultas, new Espacios(base), registro).rutas()));

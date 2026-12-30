@@ -91,7 +91,7 @@ class AvisosTest {
         }, reloj);
         correo.guardarServidor(new Servidor(true, "smtp.example.org", 587, Seguridad.STARTTLS, "ana", "secreta", "ana@example.org"));
         agenda = new Agenda(base, correo);
-        tareas = new Tareas(base, new Historico(base, new CuadroMando(base, new Programas(base, Interprete.NINGUNO))), new Ajustes(base), correo, Interprete.NINGUNO, null, reloj, () -> Textos.ESPANOL);
+        tareas = new Tareas(base, new Historico(base, new CuadroMando(base, new Programas(base, Interprete.NINGUNO))), new Ajustes(base), correo, Interprete.NINGUNO, null, () -> { }, reloj, () -> Textos.ESPANOL);
     }
 
     @AfterEach
@@ -143,7 +143,7 @@ class AvisosTest {
         tareas.hacerPendientes();
         correo.enviarPendientes();
         assertEquals(0, enviados.size(), "una tarea nueva espera a su hora");
-        tareas.hacer(2);
+        tareas.hacer(3);
         correo.enviarPendientes();
         Mensaje m = enviados.getFirst();
         assertEquals(List.of("eva@example.org", "luis@example.org"), m.para());
@@ -156,11 +156,11 @@ class AvisosTest {
     void avisaCuandoUnaTareaFalla() {
         correo.guardarServidor(new Servidor(false, "smtp.example.org", 587, Seguridad.STARTTLS, "ana", "", "ana@example.org"));
         tareas.guardar(aviso(null, null));
-        assertTrue(tareas.hacer(2).error().contains("desactivado"));
+        assertTrue(tareas.hacer(3).error().contains("desactivado"));
         assertEquals("ana@example.org", correo.listar().getFirst().para());
         assertThrows(ErrorUso.class, () -> tareas.guardar(aviso(null, null)), "nombre repetido");
-        tareas.guardar(aviso(2L, null));
-        tareas.borrar(2);
+        tareas.guardar(aviso(3L, null));
+        tareas.borrar(3);
     }
 
     @Test

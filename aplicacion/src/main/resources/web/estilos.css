@@ -256,6 +256,7 @@ form.ficha { display: grid; align-items: stretch; gap: 1.25rem; max-width: 62rem
 .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.25rem; align-content: start; }
 pre.codigo { margin: 0; padding: 1rem; overflow-x: auto; background: var(--marca-clara); border-radius: .6rem; }
 td.detalle { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.destacado { margin-bottom: 1.25rem; border-color: var(--marca); }
 .campos > label { align-self: end; }
 fieldset > .campos { flex: 1 1 100%; }
 .campos > label:has(textarea), .campos > fieldset, .campos > div, .campos > .casilla { grid-column: 1 / -1; }

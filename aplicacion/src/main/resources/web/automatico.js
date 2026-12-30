@@ -49,7 +49,7 @@ async function editarTarea(contenido, tarea, { tipos, avisar: modos }, volver) {
     extra.hidden = elegido !== 'AVISO_PUNTUACIONES';
     programa.hidden = elegido !== 'PROGRAMA';
     transferencia.hidden = elegido !== 'TRANSFERENCIA';
-    para.hidden = elegido === 'HISTORICO';
+    para.hidden = ['HISTORICO', 'COPIA'].includes(elegido);
   };
   tipo.addEventListener('change', mostrar);
   mostrar();

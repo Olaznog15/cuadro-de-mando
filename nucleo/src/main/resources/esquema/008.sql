@@ -105,3 +105,6 @@ CREATE TABLE transferencia (
   partes TEXT NOT NULL DEFAULT ''
 ) STRICT;
 ALTER TABLE tarea ADD COLUMN transferencia INTEGER REFERENCES transferencia;
+
+-- Una copia de seguridad al día.
+INSERT OR IGNORE INTO tarea (nombre, tipo, activa, hora, minuto) VALUES ('Copia de seguridad', 'COPIA', 1, 13, 0);

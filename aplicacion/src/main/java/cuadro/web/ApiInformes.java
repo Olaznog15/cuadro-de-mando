@@ -156,7 +156,7 @@ final class ApiInformes {
 
     Object guardarAjustes(Peticion p) {
         Map<Ajuste, String> valores = new EnumMap<>(Ajuste.class);
-        for (Ajuste a : Ajuste.values()) valores.put(a, p.datos().textoLibre(a.name(), AJUSTE_MAXIMO));
+        for (Ajuste a : Ajuste.values()) if (p.datos().valores().containsKey(a.name())) valores.put(a, p.datos().textoLibre(a.name(), AJUSTE_MAXIMO));
         return cambiar(p, "EDITAR_AJUSTES", "", () -> ajustes.guardar(valores));
     }
 

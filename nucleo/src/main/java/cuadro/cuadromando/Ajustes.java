@@ -17,6 +17,8 @@ public final class Ajustes {
         CABECERA_FONDO("#ffffff"), CABECERA_TEXTO("#56676d"),
         NIVELES_PERSONAL("Nivel A (500 o más)   Nivel B (300 o más)\nNivel C (200 o más)   Nivel D (menos de 200)"),
         DIAS_HISTORICO("365"),
+        /** Vacía para la de costumbre. */
+        CARPETA_COPIAS(""),
         /** HTML que rodea a cada correo. Admite ${titulo}, ${mensaje} y ${fecha}. */
         PLANTILLA_CORREO("${mensaje}"),
         /** El de los correos. En la interfaz lo elige cada persona. */
@@ -96,6 +98,9 @@ public final class Ajustes {
             }
             case IDIOMA -> {
                 if (!valor.matches("[a-z]{2}")) throw new ErrorUso("Idioma no válido");
+            }
+            case CARPETA_COPIAS -> {
+                if (!valor.isEmpty() && !new java.io.File(valor).isAbsolute()) throw new ErrorUso("La carpeta de las copias tiene que ser una ruta completa");
             }
             case PLANTILLA_CORREO -> {
                 if (!valor.contains("${mensaje}")) throw new ErrorUso("El diseño de los correos tiene que llevar ${mensaje}");

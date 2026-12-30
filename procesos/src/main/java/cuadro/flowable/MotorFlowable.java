@@ -6,7 +6,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import org.flowable.bpmn.model.UserTask;
@@ -67,6 +71,17 @@ public final class MotorFlowable implements Motor {
         List<String> actuales = marcha == null ? List.of() : motor().getRuntimeService().getActiveActivityIds(marcha.getId());
         return leer(new DefaultProcessDiagramGenerator().generateDiagram(modelo, "png", actuales, List.of(), "SansSerif", "SansSerif", "SansSerif",
                 null, ESCALA, true));
+    }
+
+    @Override
+    public void copiar(Path destino) {
+        if (motor == null && !Files.exists(Path.of(archivo + ".mv.db"))) return;
+        try (Connection c = motor().getProcessEngineConfiguration().getDataSource().getConnection(); PreparedStatement s = c.prepareStatement("BACKUP TO ?")) {
+            s.setString(1, destino.toAbsolutePath().toString());
+            s.execute();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override

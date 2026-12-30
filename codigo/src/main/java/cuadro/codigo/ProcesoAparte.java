@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -100,7 +101,9 @@ public final class ProcesoAparte implements Interprete {
     }
 
     private void arrancar() throws IOException {
-        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        Path carpeta = Path.of(System.getProperty("java.home"), "bin");
+        Path sinConsola = carpeta.resolve("javaw.exe"); // en Windows, para que no se abra una ventana negra
+        String java = (Files.exists(sinConsola) ? sinConsola : carpeta.resolve("java")).toString();
         ProcessBuilder p = new ProcessBuilder(List.of(java, MEMORIA, "-Dfile.encoding=UTF-8", "--enable-native-access=ALL-UNNAMED",
                 Hijo.class.getName(), datos.toAbsolutePath().toString()));
         p.environment().put("CLASSPATH", System.getProperty("java.class.path") + File.pathSeparator + lenguajes.toAbsolutePath().resolve("*"));

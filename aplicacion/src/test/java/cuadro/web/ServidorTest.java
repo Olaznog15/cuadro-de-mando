@@ -317,6 +317,34 @@ class ServidorTest {
     }
 
     @Test
+    void unaCopiaSeRecuperaAlVolverAAbrir() throws Exception {
+        pedir(ana, "procesos"); // pone en marcha la otra base
+        assertEquals(200, enviar(ana, "copias/hacer", Map.of()).statusCode());
+        var copia = (Map<?, ?>) ((List<?>) Json.leerObjeto(pedir(ana, "copias").body()).get("copias")).getFirst();
+        var bajada = ana.send(HttpRequest.newBuilder(uri("copias/bajar?nombre=" + copia.get("nombre"))).build(), HttpResponse.BodyHandlers.ofByteArray()).body();
+        enviar(ana, "fichas", Map.of("tipo", "VISION", "valores", Map.of("nombre", "Posterior a la copia")));
+        assertEquals(400, subirCopia(new byte[] {1, 2, 3}));
+        assertEquals(400, pedir(ana, "copias/bajar?nombre=../cuadro.db").statusCode());
+        assertEquals(200, subirCopia(bajada));
+        assertTrue(pedir(ana, "copias").body().contains("\"preparada\":true"));
+        servidor.close();
+        servidor = new Servidor(carpeta, 0, Clock.systemUTC());
+        assertEquals(200, enviar(ana, "entrar", Map.of("cuenta", "ana", "clave", CLAVE)).statusCode());
+        String visiones = pedir(ana, "fichas?tipo=VISION").body();
+        assertTrue(visiones.contains("VIS-1") && !visiones.contains("Posterior"), visiones);
+        assertTrue(pedir(ana, "copias").body().contains("\"preparada\":false"));
+        assertEquals(200, pedir(ana, "procesos").statusCode());
+        try (var antes = java.nio.file.Files.list(carpeta.resolve("copias"))) {
+            assertTrue(antes.anyMatch(a -> a.getFileName().toString().startsWith("antes-de-recuperar")), "lo que había se conserva");
+        }
+    }
+
+    private int subirCopia(byte[] bytes) throws Exception {
+        return ana.send(HttpRequest.newBuilder(uri("copias/subir")).header("X-Cuadro", "1").header("Content-Type", "application/octet-stream")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(bytes)).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+    }
+
+    @Test
     void losDisenosSoloLosCambiaQuienAdministra() throws Exception {
         var pagina = "<p>${accion} ${datos.nombre} ${usuario}</p>";
         assertEquals("{\"id\":1}", enviar(ana, "fichas", Map.of("tipo", "FORMULARIO", "valores",

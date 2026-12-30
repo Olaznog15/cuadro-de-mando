@@ -1,5 +1,6 @@
 package cuadro.procesos;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +29,9 @@ public interface Motor extends AutoCloseable {
     void completar(String paso, Map<String, Object> variables);
 
     void anular(String proceso, String elemento);
+
+    /** Copia todos sus datos en un archivo zip, sin parar. Si todavía no hay datos, no lo crea. */
+    void copiar(Path destino);
 
     @Override
     void close();
