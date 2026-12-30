@@ -1,6 +1,6 @@
 import { accion, avisar, conPestanas, elegir, eliminar, fecha, formulario, hoy, nada, pedir, t, tabla, texto } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
-import { idioma } from './idioma.js';
+import { formato } from './idioma.js';
 
 export const verAgenda = conPestanas('agenda', { notas: verNotas, anuncios: ['ADMINISTRAR', verAnuncios] });
 
@@ -17,8 +17,8 @@ export async function mostrarAnuncios() {
 }
 
 const sumarMes = (mes, n) => new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10);
-const nombreMes = new Intl.DateTimeFormat(idioma, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const nombreDia = new Intl.DateTimeFormat(idioma, { weekday: 'short', timeZone: 'UTC' });
+const nombreMes = new Intl.DateTimeFormat(formato, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nombreDia = new Intl.DateTimeFormat(formato, { weekday: 'short', timeZone: 'UTC' });
 let mes = hoy().slice(0, 8) + '01';
 
 async function verNotas(contenido) {

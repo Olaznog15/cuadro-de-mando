@@ -28,7 +28,7 @@ public final class Textos {
                 .add(new Plantilla(Pattern.compile(Pattern.quote(c).replaceAll("\\{\\d}", "\\\\E(.*)\\\\Q"), Pattern.DOTALL), catalogo.get(c).toString())));
     }
 
-    /** @param idioma dos letras; si no hay catálogo, se queda en español */
+    /** @param idioma «es», «pt-BR»...; si no hay catálogo, se queda en español */
     public static Textos leer(String idioma) {
         String ruta = "/web/textos/" + idioma + ".json";
         return Textos.class.getResource(ruta) == null ? ESPANOL : new Textos(Json.leerObjeto(Base.leerRecurso(ruta)));

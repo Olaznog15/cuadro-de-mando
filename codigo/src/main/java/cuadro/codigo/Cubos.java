@@ -59,7 +59,7 @@ final class Cubos {
         PropertyList opciones = new PropertyList();
         opciones.put("Provider", "mondrian");
         opciones.put("CatalogContent", esquema);
-        opciones.put("Locale", idioma);
+        opciones.put("Locale", idioma.replace('-', '_'));
         opciones.put("UseSchemaPool", "false");
         Connection conexion = DriverManager.getConnection(opciones, null, origen);
         try {

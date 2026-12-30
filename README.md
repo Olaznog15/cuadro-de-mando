@@ -33,11 +33,7 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Transferencias de archivos con servidores SFTP, FTPS y FTP, a mano o a una hora
 - Registro de quién ha entrado y qué ha cambiado
 - Copias de seguridad diarias, que se recuperan desde la propia aplicación
-- Español, inglés y alemán en la interfaz, los avisos y los correos
-
-## Qué falta
-
-- El resto de idiomas de bamboobsc
+- Español, inglés, alemán, francés, italiano, portugués, ruso, árabe, japonés y chino en la interfaz, los avisos y los correos
 
 ## Ponerlo en marcha
 

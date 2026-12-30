@@ -205,7 +205,7 @@ class ServidorTest {
         var espanol = Json.leerObjeto(cuadro.datos.Base.leerRecurso("/web/textos/es.json"));
         List<String> mensajes = mensajesDelPrograma();
         assertTrue(mensajes.size() > 100, "se leen del código: " + mensajes.size());
-        for (String idioma : new String[] {"en", "de"}) {
+        for (String idioma : new String[] {"en", "de", "fr", "it", "pt", "pt-BR", "ru", "ar", "ja", "zh", "zh-TW"}) {
             var textos = Json.leerObjeto(cuadro.datos.Base.leerRecurso("/web/textos/" + idioma + ".json"));
             for (var texto : espanol.entrySet()) assertEquals(huecos(texto.getValue()), huecos(textos.get(texto.getKey())), idioma + ": " + texto.getKey());
             assertEquals(List.of(), mensajes.stream().filter(m -> !textos.containsKey(m)).toList(), "sin traducir en " + idioma);

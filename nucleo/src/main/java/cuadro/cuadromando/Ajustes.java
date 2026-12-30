@@ -97,7 +97,7 @@ public final class Ajustes {
                     throw new ErrorUso("Los días del histórico tienen que estar entre " + DIAS_MINIMOS + " y " + DIAS_MAXIMOS);
             }
             case IDIOMA -> {
-                if (!valor.matches("[a-z]{2}")) throw new ErrorUso("Idioma no válido");
+                if (!valor.matches("[a-z]{2}(-[A-Z]{2})?")) throw new ErrorUso("Idioma no válido");
             }
             case CARPETA_COPIAS -> {
                 if (!valor.isEmpty() && !new java.io.File(valor).isAbsolute()) throw new ErrorUso("La carpeta de las copias tiene que ser una ruta completa");

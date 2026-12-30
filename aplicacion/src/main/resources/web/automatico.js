@@ -3,11 +3,11 @@ import { verArchivos, verLlaves } from './conexiones.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { tabla as tablaFichas } from './fichas.js';
 import { lugar } from './filtro.js';
-import { idioma } from './idioma.js';
+import { formato } from './idioma.js';
 
 export const verAutomatico = conPestanas('automatico', { tareas: verTareas, programas: verProgramas, archivos: contenido => verArchivos(contenido, verAutomatico), llaves: verLlaves, correo: verCorreo, procesos: verProcesos });
 
-const DIAS = Array.from({ length: 7 }, (_, i) => [String(i + 1), new Intl.DateTimeFormat(idioma, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, i + 1)))]);
+const DIAS = Array.from({ length: 7 }, (_, i) => [String(i + 1), new Intl.DateTimeFormat(formato, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, i + 1)))]);
 const cifras = n => Array.from({ length: n }, (_, i) => [String(i), String(i).padStart(2, '0')]);
 const cuando = c => [c.dia ? DIAS[c.dia - 1][1] : t('cada_dia'), c.hora == null ? c.minuto == null ? t('cada_minuto') : t('cada_hora', String(c.minuto).padStart(2, '0'))
   : `${String(c.hora).padStart(2, '0')}:${c.minuto == null ? '**' : String(c.minuto).padStart(2, '0')}`].join(', ');
