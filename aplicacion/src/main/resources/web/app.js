@@ -9,6 +9,7 @@ import { verEstructura } from './estructura.js';
 import { verEstrategia } from './estrategia.js';
 import { verOrganizacion } from './fichas.js';
 import { olvidarFiltro } from './filtro.js';
+import { icono } from './iconos.js';
 import { verMedir } from './medir.js';
 import { verMejora } from './mejora.js';
 import { verUsuarios } from './usuarios.js';
@@ -25,7 +26,23 @@ const PANTALLAS = {
   automatico: ['ADMINISTRAR', verAutomatico],
   ajustes: ['ADMINISTRAR', verAjustes], clave: ['VER', verClave],
 };
+/** Cómo se reparten en el menú. */
+const GRUPOS = {
+  seguimiento: ['cuadro', 'paneles', 'informes', 'consultas'], planificar: ['estrategia', 'mejora', 'agenda'],
+  datos: ['medir', 'estructura', 'organizacion'], administrar: ['usuarios', 'automatico', 'ajustes'],
+};
+const LATERAL = document.documentElement.dataset.estilo !== 'b';
 const cabecera = document.querySelector('header');
+const menu = document.querySelector('#menu');
+const abrirMenu = abierto => {
+  cabecera.classList.toggle('abierta', abierto);
+  menu.setAttribute('aria-expanded', abierto);
+  menu.replaceChildren(icono(abierto ? 'cerrar' : 'menu'));
+};
+const cerrarMenus = () => {
+  abrirMenu(false);
+  document.querySelector('#cuenta').open = false;
+};
 
 async function iniciar() {
   const estado = await pedir('estado');
@@ -34,7 +51,7 @@ async function iniciar() {
   cabecera.hidden = !usuario;
   if (!estado.configurado) return verConfigurar(iniciar);
   if (!usuario) return verEntrar(iniciar);
-  document.querySelector('#quien').textContent = usuario.nombre;
+  document.querySelector('#quien').replaceChildren(el('span', { class: 'inicial', 'aria-hidden': 'true' }, usuario.nombre.slice(0, 1).toUpperCase()), el('span', {}, usuario.nombre), icono('abrir'));
   await navegar();
 }
 
@@ -43,16 +60,21 @@ async function navegar() {
   const pedida = location.hash.slice(1).split('/')[0];
   const permitidas = Object.keys(PANTALLAS).filter(p => sesion.usuario.permisos.includes(PANTALLAS[p][0]));
   const actual = permitidas.includes(pedida) ? pedida : 'cuadro';
-  cabecera.querySelector('nav').replaceChildren(...permitidas.map(p =>
-    el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, t(p))));
+  cabecera.querySelector('nav').replaceChildren(...Object.entries(GRUPOS).map(([grupo, suyas]) => [grupo, suyas.filter(p => permitidas.includes(p))])
+    .filter(([, suyas]) => suyas.length).map(([grupo, suyas]) => el('details', { class: suyas.includes(actual) ? 'grupo actual' : 'grupo', name: LATERAL ? null : 'menu', open: LATERAL },
+      el('summary', {}, icono(grupo), t(grupo)), el('div', {}, suyas.map(p => el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, icono(p), t(p)))))));
+  cerrarMenus();
   await intentar(PANTALLAS[actual][1]);
   await intentar(mostrarAnuncios);
 }
 
 document.title = t('aplicacion');
-document.querySelector('#titulo').textContent = t('aplicacion');
+document.querySelector('#titulo').append(icono('aplicacion'), t('aplicacion'));
+menu.setAttribute('aria-label', t('menu'));
+menu.addEventListener('click', () => abrirMenu(!cabecera.classList.contains('abierta')));
+document.querySelector('#clave').append(icono('clave'), t('clave'));
 document.querySelector('#idioma').append(elegirIdioma());
-document.querySelector('#salir').textContent = t('salir');
+document.querySelector('#salir').append(icono('salir'), t('salir'));
 document.querySelector('#salir').addEventListener('click', () => intentar(async () => {
   await pedir('salir', {});
   olvidarFiltro();

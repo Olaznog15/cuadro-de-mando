@@ -1,6 +1,7 @@
-import { avisar, conPestanas, elegir, formulario, intentar, pedir, puede, t } from './comun.js';
+import { avisar, conPestanas, elegir, formulario, intentar, nada, pedir, puede, t } from './comun.js';
 import { boton, descargar, el, lista } from './dom.js';
 import { pedirOpciones } from './filtro.js';
+import { svg } from './iconos.js';
 import { salidas } from './resultado.js';
 
 export const verEstrategia = conPestanas('estrategia', { mapa: verMapa, dafo: verDafo });
@@ -41,20 +42,13 @@ const ALTO = 70;
 const SEPARACION = { x: 220, y: 130 };
 const PASO = 10;
 
-const svg = (etiqueta, atributos = {}, ...hijos) => {
-  const nodo = document.createElementNS('http://www.w3.org/2000/svg', etiqueta);
-  for (const [n, v] of Object.entries(atributos)) nodo.setAttribute(n, v);
-  nodo.append(...hijos.flat());
-  return nodo;
-};
-
 async function verMapa(contenido) {
   const opciones = await pedirOpciones(contenido);
   if (!opciones) return;
   const resultado = el('section');
   const abrir = async ({ vision }) => {
     const mapa = await pedir('mapa?vision=' + vision);
-    resultado.replaceChildren(...(mapa.objetivos.length ? dibujarMapa(vision, mapa) : [el('p', {}, t('vacio'))]));
+    resultado.replaceChildren(...(mapa.objetivos.length ? dibujarMapa(vision, mapa) : [nada('vacio')]));
   };
   contenido.replaceChildren(opciones.visiones.length > 1 ? formulario({}, abrir, lista(t('vision'), 'vision', elegir(opciones.visiones)), boton(t('abrir'))) : '', resultado);
   await abrir({ vision: opciones.visiones[0].id });
@@ -101,21 +95,21 @@ function dibujarMapa(vision, { objetivos, flechas }) {
     for (const [n, v] of Object.entries({ viewBox: `0 0 ${ancho} ${alto}`, width: ancho, height: alto })) lienzo.setAttribute(n, v);
     const conFoco = document.activeElement?.dataset?.objetivo;
     lienzo.replaceChildren(
-      svg('defs', {}, svg('marker', { id: 'punta', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0 0L10 5L0 10z', fill: '#56676d' }))),
+      svg('defs', {}, svg('marker', { id: 'punta', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0 0L10 5L0 10z', fill: '#666b80' }))),
       svg('rect', { width: ancho, height: alto, fill: '#fff' }),
       ...flechas.map(f => {
         const [a, b] = [f.origen, f.destino].map(id => objetivos.find(o => o.id === id));
         const [desde, hasta] = [borde(a, b), borde(b, a)];
-        return svg('line', { x1: desde.x, y1: desde.y, x2: hasta.x, y2: hasta.y, stroke: '#56676d', 'stroke-width': 2, 'marker-end': 'url(#punta)' });
+        return svg('line', { x1: desde.x, y1: desde.y, x2: hasta.x, y2: hasta.y, stroke: '#666b80', 'stroke-width': 2, 'marker-end': 'url(#punta)' });
       }), ...objetivos.map(caja));
     if (conFoco) lienzo.querySelector(`[data-objetivo="${conFoco}"]`)?.focus();
   };
 
   const caja = o => {
     const nodo = svg('g', { transform: `translate(${o.x} ${o.y})`, 'data-objetivo': o.id, ...(edita ? { tabindex: 0, role: 'button', 'aria-pressed': elegido === o, 'aria-label': `${o.nombre} (${o.perspectiva})` } : {}) },
-      svg('title', {}, o.nombre), svg('rect', { width: ANCHO, height: ALTO, rx: 8, fill: '#eef6f8', stroke: elegido === o ? '#f47230' : '#0b5563', 'stroke-width': elegido === o ? 3 : 1.5 }),
-      svg('text', { x: 10, y: 17, 'font-size': 11, fill: '#56676d' }, renglones(o.perspectiva, 28, 1)[0]),
-      renglones(o.nombre, 25, 2).map((l, i) => svg('text', { x: 10, y: 37 + i * 17, 'font-size': 14, fill: '#1c2b30' }, l)));
+      svg('title', {}, o.nombre), svg('rect', { width: ANCHO, height: ALTO, rx: 8, fill: '#fff', stroke: elegido === o ? '#e2622a' : '#c4c8d8', 'stroke-width': elegido === o ? 3 : 1.5 }),
+      svg('text', { x: 10, y: 17, 'font-size': 11, fill: '#666b80' }, renglones(o.perspectiva, 28, 1)[0]),
+      renglones(o.nombre, 25, 2).map((l, i) => svg('text', { x: 10, y: 37 + i * 17, 'font-size': 14, fill: '#171a2b' }, l)));
     if (edita) {
       nodo.addEventListener('pointerdown', evento => arrastrar(evento, o));
       nodo.addEventListener('keydown', evento => mover(evento, o));

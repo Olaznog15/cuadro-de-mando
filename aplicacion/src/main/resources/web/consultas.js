@@ -1,4 +1,4 @@
-import { accion, avisar, conPestanas, elegir, eliminar, formulario, intentar, pedir, puede, t, tabla, texto } from './comun.js';
+import { accion, avisar, conPestanas, elegir, eliminar, formulario, intentar, nada, pedir, puede, t, tabla, texto } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { dibujar, tablaDatos } from './graficoConsulta.js';
 import { salidas } from './resultado.js';
@@ -17,7 +17,7 @@ async function verGuardadas(contenido) {
   };
   contenido.replaceChildren(administra ? el('div', { class: 'acciones barra' }, accion('crear_consulta', () => editar(contenido, null, graficos, volver), '')) : '',
     consultas.length ? tabla(['nombre', 'grafico'], consultas.map(c => el('tr', {}, el('td', {}, c.nombre), texto(t(c.grafico)),
-      el('td', {}, accion('abrir', () => hacer(c)), ' ', administra ? accion('editar_', () => editar(contenido, c, graficos, volver)) : null)))) : el('p', {}, t('vacio')), resultado);
+      el('td', {}, accion('abrir', () => hacer(c)), ' ', administra ? accion('editar_', () => editar(contenido, c, graficos, volver)) : null)))) : nada('vacio'), resultado);
 }
 
 async function editar(contenido, consulta, graficos, volver) {
@@ -65,7 +65,7 @@ async function verFuentes(contenido) {
   const { fuentes } = await pedir('fuentes');
   const volver = () => verFuentes(contenido);
   contenido.replaceChildren(el('div', { class: 'acciones barra' }, accion('crear_fuente', () => editarFuente(contenido, null, volver), '')), el('p', { class: 'nota' }, t('fuentes_nota')),
-    fuentes.length ? tabla(['nombre', 'direccion_jdbc'], fuentes.map(f => el('tr', {}, el('td', {}, f.nombre), texto(f.url), el('td', {}, accion('editar_', () => editarFuente(contenido, f, volver)))))) : el('p', {}, t('vacio')));
+    fuentes.length ? tabla(['nombre', 'direccion_jdbc'], fuentes.map(f => el('tr', {}, el('td', {}, f.nombre), texto(f.url), el('td', {}, accion('editar_', () => editarFuente(contenido, f, volver)))))) : nada('vacio'));
 }
 
 function editarFuente(contenido, fuente, volver) {

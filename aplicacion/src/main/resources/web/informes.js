@@ -1,4 +1,4 @@
-import { conPestanas, elegir, formulario, fechaCorta, FRECUENCIAS, hoy, pedir, t } from './comun.js';
+import { conPestanas, elegir, fechaCorta, formulario, FRECUENCIAS, hoy, nada, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { lugar, pedirOpciones } from './filtro.js';
 import { AYUDA, AZUL, cifra, corto, ejeTexto, ejeValor, ESCALA, grafico, ROJO } from './graficos.js';
@@ -57,7 +57,7 @@ function pintarAnual(tipo, quien, anio, semestres, anual, opciones, ajustes) {
         el('td', {}, p.nombre), el('td', { class: 'izquierda' }, o.nombre), el('td', { class: 'izquierda' }, k.nombre, marca(k)),
         el('td', {}, k.maximo), el('td', {}, k.objetivo), el('td', {}, k.minimo), el('td', {}, k.unidad), el('td', {}, k.peso + ' %'), el('td', {}, k.formula), notas.map(celda)))),
       el('tfoot', {}, el('tr', {}, el('th', { colspan: 9 }, t('total')), totales.map(v => el('th', v == null ? {} : { 'data-valor': v }, cifra(v)))))))
-      : el('p', {}, t('sin_kpi')),
+      : nada('sin_kpi'),
     tipo === 'empleado' ? el('p', { class: 'niveles' }, ajustes.NIVELES_PERSONAL) : '',
     el('label', { class: 'subir' }, t('firma'), el('input', {
       type: 'file', accept: 'image/png,image/jpeg,image/webp',
@@ -94,7 +94,7 @@ async function verTendencias(contenido) {
 }
 
 function pintarTendencias({ columnas, lineas }, resultado) {
-  if (!lineas.length) return [el('p', {}, t('sin_kpi'))];
+  if (!lineas.length) return [nada('sin_kpi')];
   const conCambio = lineas.filter(l => l.cambio.valor != null).reverse();
   return [salidas(t('tendencias'), resultado),
     conCambio.length ? grafico({
@@ -130,7 +130,7 @@ async function verHistorico(contenido) {
 }
 
 function pintarHistorico({ dias, series }, resultado) {
-  if (!series.length) return [el('p', {}, t('sin_historico'))];
+  if (!series.length) return [nada('sin_historico')];
   const etiquetas = dias.map(fechaCorta);
   const valores = series.flatMap(s => s.valores).filter(v => v != null);
   const lineas = series.map(s => el('article', { class: 'panel' }, el('h3', {}, s.nombre), grafico({

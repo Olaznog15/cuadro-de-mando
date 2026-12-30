@@ -60,7 +60,7 @@ function hojaTabla(tabla, estilos) {
     return `<row r="${y + 1}">` + [...fila.cells].map(c => {
       const sitio = columna(x) + (y + 1);
       const area = c.querySelector('textarea');
-      const contenido = area ? area.value : [...c.childNodes].map(n => n.textContent).join(' ').replace(/[ \t]+/g, ' ').trim();
+      const contenido = area ? area.value : [...c.childNodes].map(n => n.ariaLabel ?? n.textContent).join(' ').replace(/[ \t]+/g, ' ').trim();
       const esNumero = c.dataset.valor !== undefined;
       if (c.colSpan > 1) unidas.push(`${sitio}:${columna(x + c.colSpan - 1)}${y + 1}`);
       else anchos[x] = Math.max(anchos[x] ?? 8, Math.min(60, esNumero ? 10 : contenido.length + 2));
@@ -84,7 +84,7 @@ function nuevosEstilos() {
   };
   return {
     para(celda, esNumero) {
-      const estilo = getComputedStyle(celda);
+      const estilo = getComputedStyle(celda.querySelector('.puntos') ?? celda);
       const clave = [argb(estilo.backgroundColor), argb(estilo.color), Number(estilo.fontWeight) >= 600 ? 'b' : '', esNumero ? 'n' : ''].join('|');
       if (!usados.includes(clave)) usados.push(clave);
       return usados.indexOf(clave);

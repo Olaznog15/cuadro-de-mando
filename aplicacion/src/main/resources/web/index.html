@@ -10,14 +10,22 @@
 </head>
 <body>
   <header hidden>
-    <strong id="titulo"></strong>
-    <nav></nav>
-    <span id="quien"></span>
-    <span id="idioma"></span>
-    <button type="button" id="salir" class="discreto"></button>
+    <a id="titulo" href="#cuadro"></a>
+    <button type="button" id="menu" class="simple" aria-expanded="false" aria-controls="navegacion"></button>
+    <nav id="navegacion"></nav>
+    <details id="cuenta">
+      <summary id="quien"></summary>
+      <div>
+        <span id="idioma"></span>
+        <a id="clave" href="#clave"></a>
+        <button type="button" id="salir" class="simple"></button>
+      </div>
+    </details>
   </header>
-  <aside id="anuncios" hidden></aside>
-  <main></main>
+  <div id="hoja">
+    <aside id="anuncios" hidden></aside>
+    <main></main>
+  </div>
   <p id="aviso" role="status" hidden></p>
 </body>
 </html>

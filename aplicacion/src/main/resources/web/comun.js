@@ -1,5 +1,6 @@
 import { pedir as pedirApi } from './api.js';
 import { boton, casilla, el, valores } from './dom.js';
+import { icono } from './iconos.js';
 import { t, traducir } from './idioma.js';
 
 export { fecha, fechaCorta, hoy, momento, numero, t, traducir } from './idioma.js';
@@ -62,6 +63,8 @@ export const marcadas = (donde, nombre) => [...donde.querySelectorAll(`[data-gru
 /** Tabla de textos con una última columna para los botones. */
 export const tabla = (columnas, filas, hoja) => el('div', { class: 'tabla' }, el('table', { 'data-hoja': hoja },
   el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t(c))), el('th', {}))), el('tbody', {}, filas)));
+/** Lo que se ve donde todavía no hay datos. */
+export const nada = clave => el('p', { class: 'nada' }, icono('nada'), t(clave));
 export const texto = (...contenido) => el('td', { class: 'izquierda' }, ...contenido);
 export const accion = (clave, hacer, clase = 'discreto') => boton(t(clave), { class: clase, type: 'button', onclick: () => intentar(hacer) });
 export const eliminar = (nombre, hacer) => accion('eliminar', async () => {
@@ -74,7 +77,7 @@ export const conPestanas = (pantalla, todas) => async () => {
   const pedida = location.hash.split('/')[1];
   const actual = pedida in vistas ? pedida : Object.keys(vistas)[0];
   const contenido = el('div');
-  principal.replaceChildren(el('nav', { class: 'pestanas', 'aria-label': t(pantalla) }, Object.keys(vistas).map(v =>
+  principal.replaceChildren(el('p', { class: 'seccion' }, t(pantalla)), el('nav', { class: 'pestanas', 'aria-label': t(pantalla) }, Object.keys(vistas).map(v =>
     el('a', { href: `#${pantalla}/${v}`, 'aria-current': v === actual && 'page' }, t(v)))), contenido);
   await vistas[actual](contenido);
 };

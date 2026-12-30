@@ -1,4 +1,4 @@
-import { accion, avisar, conPestanas, elegir, eliminar, fecha, formulario, hoy, pedir, t, tabla, texto } from './comun.js';
+import { accion, avisar, conPestanas, elegir, eliminar, fecha, formulario, hoy, nada, pedir, t, tabla, texto } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { idioma } from './idioma.js';
 
@@ -78,5 +78,5 @@ async function verAnuncios(contenido) {
   }) : null)));
   contenido.replaceChildren(el('div', { class: 'acciones barra' }, accion('crear_anuncio', () => editar({ titulo: '', texto: '', primerDia: hoy(), ultimoDia: hoy(), desde: '00:00', hasta: '23:59' }), '')),
     anuncios.length ? tabla(['titulo', 'para', 'dias', 'horas'], anuncios.map(a => el('tr', {}, el('td', {}, a.titulo), texto(para.find(([id]) => id === String(a.usuario ?? ''))?.[1]),
-      texto(`${fecha(a.primerDia)} – ${fecha(a.ultimoDia)}`), texto(`${a.desde} – ${a.hasta}`), el('td', {}, accion('editar_', () => editar(a)))))) : el('p', {}, t('vacio')));
+      texto(`${fecha(a.primerDia)} – ${fecha(a.ultimoDia)}`), texto(`${a.desde} – ${a.hasta}`), el('td', {}, accion('editar_', () => editar(a)))))) : nada('vacio'));
 }

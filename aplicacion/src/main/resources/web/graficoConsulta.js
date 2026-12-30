@@ -1,4 +1,4 @@
-import { t } from './comun.js';
+import { nada, t } from './comun.js';
 import { el } from './dom.js';
 import { AYUDA, cifra, ejeTexto, ejeValor, grafico } from './graficos.js';
 
@@ -8,7 +8,7 @@ const SECTORES = 7;
 
 /** Dibuja una consulta como se haya guardado. */
 export function dibujar({ nombre, grafico: tipo, series }, datos) {
-  if (!datos.filas.length) return el('p', {}, t('sin_filas'));
+  if (!datos.filas.length) return nada('sin_filas');
   if (tipo === 'TABLA') return tablaDatos(nombre, datos);
   const posicion = c => datos.columnas.indexOf(c);
   const falta = series.flatMap(s => [s.etiqueta, s.valor]).find(c => posicion(c) < 0);

@@ -1,4 +1,4 @@
-import { accion, avisar, elegir, eliminar, formulario, pedir, puede, t } from './comun.js';
+import { accion, avisar, elegir, eliminar, formulario, nada, pedir, puede, t } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { conInforme } from './filtro.js';
 import { dibujar, tarta } from './graficoConsulta.js';
@@ -23,7 +23,7 @@ export async function verEspacios(contenido) {
   })), administra ? accion('crear_espacio', () => editar(contenido, null, tipos, consultas, volver), '') : null,
   administra && actual ? accion('editar_', () => editar(contenido, actual, tipos, consultas, volver)) : null), zona);
   if (!actual) {
-    zona.replaceChildren(el('p', {}, t('sin_espacios')));
+    zona.replaceChildren(nada('sin_espacios'));
     return;
   }
   await conInforme(zona, async (resultado, informe) => {

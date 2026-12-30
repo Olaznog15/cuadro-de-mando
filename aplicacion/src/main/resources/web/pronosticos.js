@@ -1,4 +1,4 @@
-import { elegir, FRECUENCIAS, formulario, pedir, puede, t, traducir } from './comun.js';
+import { elegir, formulario, FRECUENCIAS, nada, pedir, puede, t, traducir } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { tabla } from './fichas.js';
 import { lugar, pedirOpciones } from './filtro.js';
@@ -30,7 +30,7 @@ export async function verPronosticos(contenido) {
   };
   contenido.replaceChildren(filtro, resultado, puede('EDITAR') ? await tabla('PRONOSTICO', 'pronosticos', ['codigo', 'nombre', 'descripcion'], volver) : '');
   if (filas.length) await abrir(String(filas[0].id));
-  else filtro.replaceChildren(el('p', {}, t('sin_pronosticos')));
+  else filtro.replaceChildren(nada('sin_pronosticos'));
 }
 
 function pintar(nombre, { reales, futuras, lineas }, resultado) {

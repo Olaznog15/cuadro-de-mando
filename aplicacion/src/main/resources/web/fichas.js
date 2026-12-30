@@ -1,12 +1,26 @@
-import { avisar, elegir, formulario, intentar, pedir, principal, t } from './comun.js';
+import { avisar, elegir, formulario, intentar, nada, pedir, principal, t } from './comun.js';
 import { editorCodigo } from './codigo.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
+import { icono } from './iconos.js';
 
 const ANIO = new Date().getFullYear();
 const INICIALES = {
   coeficiente_1: '0.05', coeficiente_2: '0.3', coeficiente_3: '-0.25', periodos: '3', frecuencia: 'ANUAL', desde: `${ANIO - 7}-01-01`, hasta: `${ANIO}-12-31`,
   margen: '0', activo: true, por_departamento: true, por_empleado: true,
 };
+
+/** Las fichas largas se reparten en partes; el resto de campos va a la general. */
+const PARTES = {
+  KPI: {
+    parte_calculo: ['formula', 'tendencia', 'agregacion', 'agregacion_propia'], parte_valores: ['maximo', 'objetivo', 'minimo', 'criterio', 'comparar_con', 'margen'],
+    parte_quien: ['departamento', 'por_departamento', 'empleado', 'por_empleado', 'activo'],
+  },
+};
+function repartir(tipo, campos) {
+  const partes = PARTES[tipo] ?? {};
+  const colocados = Object.values(partes).flat();
+  return { parte_general: campos.filter(c => !colocados.includes(c.nombre)), ...Object.fromEntries(Object.entries(partes).map(([n, suyos]) => [n, campos.filter(c => suyos.includes(c.nombre))])) };
+}
 
 /** Dibuja el control que corresponde a un campo de la ficha. */
 function control(c, valor, enlaces, tipo) {
@@ -51,17 +65,19 @@ export async function editar(tipo, fila, volver, valores = {}) {
     avisar(t('crear_antes', t('campo_' + falta.nombre)), true);
     return;
   }
-  principal.replaceChildren(el('h1', {}, t(fila ? 'editar_de' : 'crear_de', t(tipo))),
-    formulario({ class: 'columna ancha' }, async (recibidos, form) => {
+  principal.replaceChildren(el('div', { class: 'cabeza' }, el('button', { type: 'button', class: 'simple', onclick: () => intentar(volver) }, icono('volver'), t('volver')),
+    el('h1', {}, fila?.nombre ?? t('crear_de', t(tipo))), fila ? el('small', {}, t(tipo), ' · ', fila.codigo) : null),
+    formulario({ class: 'ficha' }, async (recibidos, form) => {
       for (const grupo of form.querySelectorAll('[data-enlaces]'))
         recibidos[grupo.dataset.enlaces] = [...grupo.querySelectorAll(':checked')].map(c => c.value);
       await pedir('fichas', { tipo, id: fila?.id, valores: recibidos });
       avisar(t('guardado'));
       await volver();
     },
-    campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico_codigo') }),
-    campos.map(c => control(c, datos[c.nombre], enlaces, tipo)),
-    el('div', { class: 'acciones' }, boton(t('guardar')),
+    Object.entries(repartir(tipo, campos)).map(([parte, suyos]) => el('section', { class: 'parte' }, el('div', {}, el('h2', {}, t(parte)), el('p', { class: 'nota' }, t('nota_' + parte))),
+      el('div', { class: 'campos' }, parte === 'parte_general' ? campo(t('campo_codigo'), { name: 'codigo', value: fila?.codigo, required: false, maxlength: 20, placeholder: t('automatico_codigo') }) : null,
+        suyos.map(c => control(c, datos[c.nombre], enlaces, tipo))))),
+    el('div', { class: 'acciones fijas' }, boton(t('guardar')),
       boton(t('cancelar'), { type: 'button', class: 'discreto', onclick: () => intentar(volver) }),
       fila ? boton(t('eliminar'), {
         type: 'button', class: 'peligro',
@@ -115,13 +131,13 @@ export async function tabla(tipo, titulo, columnas, volver) {
   };
   return el('section', {},
     el('div', { class: 'titulo' }, el('h2', {}, t(titulo)),
-      boton(t('crear_de', t(tipo)), { onclick: () => intentar(() => editar(tipo, null, volver)) })),
+      el('button', { class: 'discreto', onclick: () => intentar(() => editar(tipo, null, volver)) }, icono('crear'), t('crear_de', t(tipo)))),
     filas.length ? el('div', { class: 'tabla' }, el('table', {},
       el('thead', {}, el('tr', {}, columnas.map(c => el('th', { class: 'izquierda' }, t('campo_' + c))), el('th', {}))),
       el('tbody', {}, filas.map(f => el('tr', {}, columnas.map(c => el('td', { class: 'izquierda' }, mostrar(f, c))),
         el('td', {}, boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', f.nombre), onclick: () => intentar(() => editar(tipo, f, volver)) })))))))
       :
-      el('p', { class: 'nota' }, t('vacio')));
+      nada('vacio'));
 }
 
 export async function verOrganizacion() {

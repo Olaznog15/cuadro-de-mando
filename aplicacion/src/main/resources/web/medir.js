@@ -1,10 +1,10 @@
-import { avisar, elegir, formulario, FRECUENCIAS, pedir, principal, t } from './comun.js';
+import { avisar, elegir, formulario, FRECUENCIAS, nada, pedir, principal, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 
 export async function verMedir() {
   const { kpis, departamentos, empleados } = await pedir('opciones');
   if (!kpis.length) {
-    principal.replaceChildren(el('p', {}, t('sin_vision')));
+    principal.replaceChildren(nada('sin_vision'));
     return;
   }
   const quien = el('div');

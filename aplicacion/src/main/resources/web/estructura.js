@@ -1,7 +1,8 @@
-import { avisar, formulario, intentar, pedir, principal, puede, t } from './comun.js';
+import { avisar, formulario, intentar, nada, pedir, principal, puede, t } from './comun.js';
 import { verCsv } from './csv.js';
 import { boton, el } from './dom.js';
 import { editar, tabla } from './fichas.js';
+import { icono } from './iconos.js';
 
 /** De arriba abajo: tipo de ficha y campo que la une con el nivel anterior. */
 const NIVELES = [['VISION'], ['PERSPECTIVA', 'vision'], ['OBJETIVO', 'perspectiva'], ['KPI', 'objetivo_estrategico']];
@@ -12,7 +13,7 @@ export async function verEstructura() {
     el('div', { class: 'titulo' }, el('h1', {}, t('estructura')),
       boton(t('crear_de', t('VISION')), { onclick: () => intentar(() => editar('VISION', null, verEstructura)) })),
     ...filas[0].map(vision => elemento(filas, 0, vision)),
-    ...(filas[0].length ? [] : [el('p', { class: 'nota' }, t('vacio'))]),
+    ...(filas[0].length ? [] : [nada('vacio')]),
     await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura),
     puede('ADMINISTRAR') ? await tabla('AGREGACION', 'agregaciones', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura) : '',
     await tabla('TENDENCIA', 'formulas_tendencia', ['codigo', 'nombre', 'lenguaje', 'texto'], verEstructura), verCsv(verEstructura));
@@ -25,11 +26,11 @@ function elemento(filas, nivel, fila) {
     el('div', { class: 'linea' }, el('span', {}, el('small', { title: t(tipo) }, fila.codigo), ' ', fila.nombre,
       fila.peso === undefined || fila.activo === false ? null : el('small', {}, ` · ${fila.peso} %`),
       fila.activo === false ? el('small', {}, ' (' + t('inactivo') + ')') : null),
-    boton(t('editar_'), { class: 'discreto', 'aria-label': t('editar_de', fila.nombre), onclick: () => intentar(() => editar(tipo, fila, verEstructura)) }),
-    siguiente ? boton('+ ' + t(siguiente[0]), {
-      class: 'discreto',
+    el('button', { class: 'simple', 'aria-label': t('editar_de', fila.nombre), title: t('editar_'), onclick: () => intentar(() => editar(tipo, fila, verEstructura)) }, icono('medir')),
+    siguiente ? el('button', {
+      class: 'simple',
       onclick: () => intentar(() => editar(siguiente[0], null, verEstructura, { [siguiente[1]]: fila.id })),
-    }) : null),
+    }, icono('crear'), t(siguiente[0])) : null),
     siguiente ? hijos(filas, nivel + 1, fila) : null);
 }
 

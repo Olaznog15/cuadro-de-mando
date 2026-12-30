@@ -13,7 +13,7 @@ export async function verAjustes() {
       await pedir('ajustes', datos);
       await guardado();
     }, el('h2', {}, t('textos_informes')), el('p', { class: 'nota' }, t('textos_nota')),
-    Object.entries(ajustes).map(([clave, valor]) => control(clave, valor)), boton(t('guardar'))));
+    el('div', { class: 'campos' }, Object.entries(ajustes).map(([clave, valor]) => control(clave, valor))), boton(t('guardar'))));
 }
 
 function control(clave, valor) {

@@ -1,5 +1,5 @@
 import { verTramite } from './aprobacion.js';
-import { accion, avisar, elegir, eliminar, formulario, grupo, hoy, marcadas, pedir, puede, t, tabla, texto } from './comun.js';
+import { accion, avisar, elegir, eliminar, formulario, grupo, hoy, marcadas, nada, pedir, puede, t, tabla, texto } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { salidas } from './resultado.js';
 
@@ -16,7 +16,7 @@ export async function verEvaluaciones(contenido) {
     el('div', { class: 'titulo' }, el('h2', {}, t('evaluaciones')), puede('EDITAR') ? accion('crear_evaluacion', () => editar(contenido, null, volver), '') : null),
     evaluaciones.length ? tabla(['nombre', 'anio', 'situacion'], evaluaciones.map(e => el('tr', {}, el('td', {}, e.nombre), texto(e.anio), texto(t(e.situacion)), el('td', {},
       puede('EDITAR') ? el('a', { href: '#mejora/evaluaciones/' + e.id }, t('abrir')) : null, ' ',
-      e.situacion === 'PUBLICADA' ? accion('resultados', () => verResultados(contenido, e, volver)) : null)))) : el('p', {}, t('vacio')));
+      e.situacion === 'PUBLICADA' ? accion('resultados', () => verResultados(contenido, e, volver)) : null)))) : nada('vacio'));
 }
 
 async function verUna(contenido, id) {

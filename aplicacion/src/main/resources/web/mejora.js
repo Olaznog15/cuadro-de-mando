@@ -1,4 +1,4 @@
-import { conPestanas, pedir, t, tabla, texto } from './comun.js';
+import { conPestanas, nada, pedir, t, tabla, texto } from './comun.js';
 import { el } from './dom.js';
 import { verEvaluaciones } from './evaluaciones.js';
 import { verPdca } from './pdca.js';
@@ -11,5 +11,5 @@ const DIRECCIONES = { PDCA: 'pdca', EVALUACION: 'evaluaciones' };
 async function verAprobaciones(contenido) {
   const { aprobaciones } = await pedir('aprobaciones');
   contenido.replaceChildren(aprobaciones.length ? tabla(['nombre', 'tramite', 'paso'], aprobaciones.map(a => el('tr', {}, el('td', {}, a.nombre), texto(t(a.tramite)), texto(t(a.paso)),
-    el('td', {}, el('a', { href: `#mejora/${DIRECCIONES[a.tramite]}/${a.elemento}` }, t('abrir')))))) : el('p', {}, t('sin_aprobaciones')));
+    el('td', {}, el('a', { href: `#mejora/${DIRECCIONES[a.tramite]}/${a.elemento}` }, t('abrir')))))) : nada('sin_aprobaciones'));
 }

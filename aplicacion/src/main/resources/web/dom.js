@@ -7,7 +7,7 @@ export function el(etiqueta, atributos = {}, ...hijos) {
     else if (valor === true) nodo.setAttribute(nombre, '');
     else if (valor !== false && valor != null) nodo.setAttribute(nombre, valor);
   }
-  nodo.append(...hijos.flat().filter(h => h != null));
+  nodo.append(...hijos.flat(2).filter(h => h != null));
   return nodo;
 }
 

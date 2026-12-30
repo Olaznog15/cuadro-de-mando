@@ -1,4 +1,4 @@
-import { accion, avisar, conPestanas, elegir, eliminar, formulario, FRECUENCIAS, grupo, intentar, marcadas, momento, pedir, t, tabla, texto, traducir } from './comun.js';
+import { accion, avisar, conPestanas, elegir, eliminar, formulario, FRECUENCIAS, grupo, intentar, marcadas, momento, nada, pedir, t, tabla, texto, traducir } from './comun.js';
 import { boton, campo, casilla, el, lista } from './dom.js';
 import { tabla as tablaFichas } from './fichas.js';
 import { lugar } from './filtro.js';
@@ -65,7 +65,7 @@ async function editarTarea(contenido, tarea, { tipos, avisar: modos }, volver) {
   if (!tarea) return;
   const { ejecuciones } = await pedir('tareas/ejecuciones?id=' + tarea.id);
   historial.replaceChildren(el('h2', { class: 'separado' }, t('ultimas_veces')), ejecuciones.length ? el('div', { class: 'tabla' }, el('table', {}, el('tbody', {},
-    ejecuciones.map(e => el('tr', {}, texto(momento(e.inicio)), texto(e.error ? traducir(e.error) : t('bien'))))))) : el('p', {}, t('vacio')));
+    ejecuciones.map(e => el('tr', {}, texto(momento(e.inicio)), texto(e.error ? traducir(e.error) : t('bien'))))))) : nada('vacio'));
 }
 
 async function verCorreo(contenido) {
@@ -88,7 +88,7 @@ async function verCorreo(contenido) {
     avisar(t('correo_enviado'));
   }, campo(t('probar_con'), { name: 'para', type: 'email' }), boton(t('probar'))) : '',
   el('h2', { class: 'separado' }, t('envios')), envios.length ? tabla(['momento', 'para', 'asunto', 'estado'], envios.map(e => el('tr', {}, texto(momento(e.creado)), texto(e.para), texto(e.asunto), texto(t(e.estado), e.error ? el('div', { class: 'nota' }, e.error) : null),
-    el('td', {}, e.estado === 'ENVIADO' ? null : accion('reintentar', con('reintentar', e.id)), ' ', accion('eliminar', con('borrar', e.id)))))) : el('p', {}, t('vacio')));
+    el('td', {}, e.estado === 'ENVIADO' ? null : accion('reintentar', con('reintentar', e.id)), ' ', accion('eliminar', con('borrar', e.id)))))) : nada('vacio'));
 }
 
 async function verProcesos(contenido) {

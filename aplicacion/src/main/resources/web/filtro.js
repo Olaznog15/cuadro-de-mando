@@ -1,5 +1,6 @@
-import { elegir, formulario, FRECUENCIAS, pedir, t } from './comun.js';
+import { elegir, fecha, formulario, FRECUENCIAS, nada, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
+import { icono } from './iconos.js';
 
 let ultimo = null;
 
@@ -15,8 +16,20 @@ export const lugar = (opciones, departamento, empleado) => [
 export async function pedirOpciones(contenido) {
   const opciones = await pedir('opciones');
   if (opciones.visiones.length) return opciones;
-  contenido.replaceChildren(el('p', {}, t('sin_vision')));
+  contenido.replaceChildren(nada('sin_vision'));
   return null;
+}
+
+/** El filtro ocupa una línea con lo elegido y se abre para cambiarlo. */
+function plegado({ departamentos, empleados }) {
+  const texto = el('span');
+  const nombre = (lista, id) => lista.find(x => String(x.id) === String(id))?.nombre;
+  return {
+    filtro: el('details', { class: 'plegado' }, el('summary', { title: t('cambiar_filtro') }, icono('filtro'), texto, icono('abrir'))),
+    resumir: f => {
+      texto.textContent = [t(f.frecuencia), `${fecha(f.desde)} – ${fecha(f.hasta)}`, nombre(empleados, f.empleado) ?? nombre(departamentos, f.departamento) ?? t('toda')].join(' · ');
+    },
+  };
 }
 
 /** Formulario con el filtro y, debajo, lo que dibuje la función con el informe calculado. El filtro se recuerda entre pantallas. */
@@ -32,14 +45,20 @@ export async function conInforme(contenido, dibujar) {
   const calcular = async filtro => {
     const informe = await pedir('informe?' + new URLSearchParams(filtro));
     ultimo = filtro;
+    resumir(filtro);
     await dibujar(resultado, informe);
   };
-  contenido.replaceChildren(formulario({}, calcular,
+  const { filtro, resumir } = plegado(opciones);
+  filtro.append(formulario({ class: 'filtro' }, async datos => {
+    await calcular(datos);
+    filtro.open = false;
+  },
     lista(t('vision'), 'vision', elegir(opciones.visiones), f.vision),
     lista(t('frecuencia'), 'frecuencia', FRECUENCIAS, f.frecuencia),
     campo(t('desde'), { name: 'desde', type: 'date', value: f.desde }),
     campo(t('hasta'), { name: 'hasta', type: 'date', value: f.hasta }),
     ...lugar(opciones, f.departamento, f.empleado),
-    boton(t('calcular'))), resultado);
+    boton(t('calcular'))));
+  contenido.replaceChildren(filtro, resultado);
   await calcular(f);
 }

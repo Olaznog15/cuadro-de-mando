@@ -3,13 +3,15 @@ import { el } from './dom.js';
 import * as echarts from './externo/echarts.esm.min.js';
 
 /** Azul para las cantidades; rojo solo para lo que baja. */
-export const AZUL = '#257de0';
-export const ROJO = '#ec4647';
+const tema = getComputedStyle(document.documentElement);
+const color = nombre => tema.getPropertyValue('--' + nombre).trim();
+export const AZUL = color('marca');
+export const ROJO = '#e0525c';
 export const ESCALA = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'];
-export const RAYA = '#e3e8ea';
-const TINTA = '#1c2b30';
-const SUAVE = '#56676d';
-const LETRA = { fontFamily: 'system-ui, sans-serif', color: SUAVE };
+export const RAYA = color('linea');
+export const TINTA = color('tinta');
+export const SUAVE = color('suave');
+const LETRA = { fontFamily: color('letra'), color: SUAVE };
 
 /** Opciones que comparten todos los gráficos. El recuadro de ayuda se dibuja en el lienzo porque la web no admite estilos sueltos. */
 export const AYUDA = { renderMode: 'richText', confine: true, backgroundColor: '#fff', borderColor: RAYA, textStyle: { ...LETRA, color: TINTA, fontSize: 13 } };

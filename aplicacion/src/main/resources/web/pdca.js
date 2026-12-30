@@ -1,5 +1,5 @@
 import { verTramite } from './aprobacion.js';
-import { accion, avisar, elegir, eliminar, fecha, formulario, FRECUENCIAS, grupo, hoy, intentar, marcadas, pedir, puede, t, tabla, texto } from './comun.js';
+import { accion, avisar, elegir, eliminar, fecha, formulario, FRECUENCIAS, grupo, hoy, intentar, marcadas, nada, pedir, puede, t, tabla, texto } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { celda, salidas } from './resultado.js';
 
@@ -14,7 +14,7 @@ export async function verPdca(contenido) {
   contenido.replaceChildren(
     puede('EDITAR') ? el('div', { class: 'acciones barra' }, accion('crear_pdca', () => editar(contenido, null, () => verPdca(contenido)), '')) : '',
     proyectos.length ? tabla(['nombre', 'plazo', 'situacion'], proyectos.map(p => el('tr', {}, el('td', {}, p.nombre), texto(plazo(p)), texto(t(p.situacion)),
-      el('td', {}, el('a', { href: '#mejora/pdca/' + p.id }, t('abrir')))))) : el('p', {}, t('vacio')));
+      el('td', {}, el('a', { href: '#mejora/pdca/' + p.id }, t('abrir')))))) : nada('vacio'));
 }
 
 async function verProyecto(contenido, id) {

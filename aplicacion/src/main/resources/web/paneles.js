@@ -1,4 +1,4 @@
-import { conPestanas, elegir, formulario, pedir, t } from './comun.js';
+import { conPestanas, elegir, formulario, nada, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
 import { verEspacios } from './espacios.js';
 import { conInforme, pedirOpciones } from './filtro.js';
@@ -88,7 +88,7 @@ async function verRegiones(contenido) {
   const opciones = await pedirOpciones(contenido);
   if (!opciones) return;
   if (!opciones.lugares.length) {
-    contenido.replaceChildren(el('p', {}, t('sin_lugares')));
+    contenido.replaceChildren(nada('sin_lugares'));
     return;
   }
   const resultado = el('section', { 'aria-live': 'polite' });
