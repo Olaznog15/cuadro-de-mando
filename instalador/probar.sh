@@ -19,7 +19,7 @@ enviar() { curl -sS --fail-with-body -b "$galletas" -c "$galletas" -H 'X-Cuadro:
 enviar configurar '{"cuenta": "prueba", "nombre": "Prueba", "clave": "solo para probar", "ejemplo": true}'
 for lenguaje in GROOVY PYTHON; do
   respuesta=$(enviar programas/probar "{\"lenguaje\": \"$lenguaje\", \"texto\": \"resultado = 6 * 7\", \"variables\": {}}") || true
-  [[ "$respuesta" == *'"valor":42'* ]] || { echo "$lenguaje: $respuesta"; ls -R CuadroDeMando* | grep -w java; exit 1; }
+  [[ "$respuesta" == *'"valor":42'* ]] || { echo "$lenguaje: $respuesta"; find CuadroDeMando* -path '*bin*'; exit 1; }
 done
 enviar copias/hacer '{}'
 echo " Funciona"

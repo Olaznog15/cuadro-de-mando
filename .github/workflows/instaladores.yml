@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sistema: [windows-latest, macos-latest, ubuntu-latest]
+        sistema: [windows-latest, macos-latest, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.sistema }}
     defaults:
       run:
@@ -25,6 +25,7 @@ jobs:
           java-version: 25
           cache: maven
       - run: mvn -B -q verify
+      # macos-latest es para los Mac con chip de Apple y el otro, para los de Intel.
       # macOS no admite versiones que empiecen por 0.
       - run: instalador/crear.sh "$([[ "$GITHUB_REF_TYPE" == tag ]] && echo "${GITHUB_REF_NAME#v}" || echo 1.0.0)"
       - run: instalador/probar.sh
