@@ -44,6 +44,10 @@ final class Hijo {
         try {
             Lenguaje lenguaje = Lenguaje.valueOf((String) peticion.get("lenguaje"));
             String texto = (String) peticion.get("texto");
+            if (texto == null) { // solo se pide que cargue el lenguaje
+                if (lenguaje.calcula()) Motores.ejecutar(lenguaje, "1", new LinkedHashMap<>());
+                return respuesta;
+            }
             if (!(peticion.get("variables") instanceof Map<?, ?> recibidas)) {
                 Motores.comprobar(lenguaje, texto);
                 return respuesta;

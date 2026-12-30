@@ -12,8 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -28,6 +30,8 @@ import java.util.concurrent.TimeoutException;
  */
 public final class ProcesoAparte implements Interprete {
     private static final String MEMORIA = "-Xmx512m";
+    /** Para abrir el proceso y cargar un lenguaje, que en un equipo lento o la primera vez tarda. No cuenta en el límite del código. */
+    private static final Duration PREPARACION = Duration.ofMinutes(1);
     private static final long ESPERA_TRAS_TARDAR = Duration.ofMinutes(1).toNanos();
 
     private final Path datos;
@@ -36,6 +40,8 @@ public final class ProcesoAparte implements Interprete {
     private final ExecutorService lector = Executors.newVirtualThreadPerTaskExecutor();
     /** Textos que han tardado demasiado y cuándo. Durante un minuto no se repiten, para no esperar en cada medición. */
     private final Map<String, Long> lentos = new ConcurrentHashMap<>();
+    /** Lenguajes que ya ha cargado el proceso actual. */
+    private final Set<Object> preparados = new HashSet<>();
     private Process proceso;
     private Writer entrada;
     private BufferedReader salida;
@@ -77,9 +83,9 @@ public final class ProcesoAparte implements Interprete {
         String linea;
         try {
             if (proceso == null || !proceso.isAlive()) arrancar();
-            entrada.write(Json.escribir(peticion) + "\n");
-            entrada.flush();
-            linea = lector.submit(salida::readLine).get(limite.toMillis(), TimeUnit.MILLISECONDS);
+            Object lenguaje = peticion.get("lenguaje");
+            if (preparados.add(lenguaje)) enviar(Map.of("lenguaje", lenguaje), PREPARACION);
+            linea = enviar(peticion, limite);
         } catch (TimeoutException e) {
             terminar();
             lentos.put(texto, System.nanoTime());
@@ -100,6 +106,12 @@ public final class ProcesoAparte implements Interprete {
         return respuesta;
     }
 
+    private String enviar(Map<String, Object> peticion, Duration maximo) throws IOException, InterruptedException, ExecutionException, TimeoutException {
+        entrada.write(Json.escribir(peticion) + "\n");
+        entrada.flush();
+        return lector.submit(salida::readLine).get(maximo.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
     private void arrancar() throws IOException {
         Path carpeta = Path.of(System.getProperty("java.home"), "bin");
         Path sinConsola = carpeta.resolve("javaw.exe"); // en Windows, para que no se abra una ventana negra
@@ -108,6 +120,7 @@ public final class ProcesoAparte implements Interprete {
                 Hijo.class.getName(), datos.toAbsolutePath().toString()));
         p.environment().put("CLASSPATH", System.getProperty("java.class.path") + File.pathSeparator + lenguajes.toAbsolutePath() + File.separator + "*");
         p.redirectError(ProcessBuilder.Redirect.DISCARD);
+        preparados.clear();
         proceso = p.start();
         entrada = proceso.outputWriter(StandardCharsets.UTF_8);
         salida = proceso.inputReader(StandardCharsets.UTF_8);
