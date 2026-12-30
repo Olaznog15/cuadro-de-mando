@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 
 /** Lo que se puede crear y editar. Cada ficha es una tabla y cada campo, una columna con el mismo nombre. */
 public enum Ficha {
-    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), KPI("KPI");
+    DEPARTAMENTO("DEP"), EMPLEADO("EMP"), VISION("VIS"), PERSPECTIVA("PER"), OBJETIVO("OBJ"), FORMULA("FOR"), TENDENCIA("TEN"), KPI("KPI");
 
     /** Comienzo de los códigos que se crean solos. */
     final String prefijo;
@@ -36,10 +36,11 @@ public enum Ficha {
                     decimal("objetivo"), decimal("minimo"));
             case OBJETIVO -> List.of(enlace("perspectiva", PERSPECTIVA), texto("nombre"), parrafo("descripcion"),
                     decimal("objetivo"), decimal("minimo"));
-            case FORMULA -> List.of(texto("nombre"), parrafo("descripcion"),
+            case FORMULA, TENDENCIA -> List.of(texto("nombre"), parrafo("descripcion"),
                     new Campo("texto", Campo.Clase.PARRAFO, true, List.of(), null));
             case KPI -> List.of(enlace("objetivo_estrategico", OBJETIVO), texto("nombre"), parrafo("descripcion"),
-                    texto("unidad").opcional(), enlace("formula", FORMULA), opcion("agregacion", nombres(Agregacion.values())),
+                    texto("unidad").opcional(), enlace("formula", FORMULA), enlace("tendencia", TENDENCIA).opcional(),
+                    opcion("agregacion", nombres(Agregacion.values())),
                     decimal("maximo"), decimal("objetivo"), decimal("minimo"),
                     opcion("criterio", nombres(Valoracion.Criterio.values())),
                     opcion("comparar_con", List.of("OBJETIVO", "MINIMO")), decimal("margen"),

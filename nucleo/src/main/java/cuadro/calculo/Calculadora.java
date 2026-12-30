@@ -65,6 +65,26 @@ public final class Calculadora {
                 .divide(anterior.abs(), Expresion.PRECISION));
     }
 
+    /**
+     * Cambio entre dos periodos según la fórmula de tendencia, que recibe «actual» y «anterior». También admite los
+     * nombres de bamboobsc, «cv» y «pv».
+     *
+     * @param formula null para usar la variación en porcentaje
+     */
+    public static Puntuacion cambio(Formula formula, Puntuacion actual, Puntuacion anterior) {
+        if (!actual.tieneValor() || !anterior.tieneValor()) return Puntuacion.sinDatos();
+        BigDecimal a = actual.valor();
+        BigDecimal b = anterior.valor();
+        if (formula == null)
+            return variacion(a, b).map(v -> Puntuacion.correcta(v, Puntuacion.CIEN, List.of()))
+                    .orElseGet(() -> Puntuacion.error(List.of("El valor anterior es 0")));
+        try {
+            return Puntuacion.correcta(formula.evaluar(Map.of("actual", a, "anterior", b, "cv", a, "pv", b)), Puntuacion.CIEN, List.of());
+        } catch (ErrorFormula e) {
+            return Puntuacion.error(List.of(e.getMessage()));
+        }
+    }
+
     private static BigDecimal porcentaje(int parte, int total) {
         return BigDecimal.valueOf(parte * 100L).divide(BigDecimal.valueOf(total), Expresion.PRECISION);
     }

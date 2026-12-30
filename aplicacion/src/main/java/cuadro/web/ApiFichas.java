@@ -83,7 +83,10 @@ final class ApiFichas {
             case DECIMAL -> c.obligatorio() ? d.numero(c.nombre()) : d.numeroOpcional(c.nombre());
             case CASILLA -> d.si(c.nombre());
             case OPCION -> d.texto(c.nombre());
-            case ENLACE -> d.id(c.nombre());
+            case ENLACE -> {
+                if (c.obligatorio()) d.id(c.nombre()); // avisa si falta
+                yield d.idOpcional(c.nombre());
+            }
             case ENLACES -> d.valores().containsKey(c.nombre()) ? d.ids(c.nombre()) : List.of();
         };
     }

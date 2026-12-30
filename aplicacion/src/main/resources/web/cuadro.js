@@ -1,64 +1,47 @@
-import { elegir, formulario, FRECUENCIAS, numero, pedir, principal, t } from './comun.js';
-import { boton, campo, el, lista } from './dom.js';
+import { pedir, principal, t } from './comun.js';
+import { casilla, el } from './dom.js';
+import { conInforme } from './filtro.js';
+import { cabeceraVision, celda, coloresCabecera, marca, pedirAjustes, salidas, titulo } from './resultado.js';
 
-let ultimoFiltro = null;
-
-/** Al salir, la siguiente persona no hereda el filtro. */
-export const olvidarFiltro = () => { ultimoFiltro = null; };
+let conDetalles = false;
 
 export async function verCuadro() {
-  const opciones = await pedir('opciones');
-  if (!opciones.visiones.length) {
-    principal.replaceChildren(el('p', {}, t('sin_vision')));
-    return;
-  }
-  const anio = new Date().getFullYear();
-  const f = ultimoFiltro ?? {
-    vision: String(opciones.visiones[0].id), frecuencia: 'ANUAL', desde: `${anio - 7}-01-01`, hasta: `${anio}-12-31`,
-    departamento: '', empleado: '',
-  };
-  const resultado = el('section', { 'aria-live': 'polite' });
-  const calcular = async filtro => {
-    const informe = await pedir('informe?' + new URLSearchParams(filtro));
-    ultimoFiltro = filtro;
-    resultado.replaceChildren(...pintarInforme(informe));
-  };
-  principal.replaceChildren(formulario({}, calcular,
-    lista(t('vision'), 'vision', elegir(opciones.visiones), f.vision),
-    lista(t('frecuencia'), 'frecuencia', FRECUENCIAS, f.frecuencia),
-    campo(t('desde'), { name: 'desde', type: 'date', value: f.desde }),
-    campo(t('hasta'), { name: 'hasta', type: 'date', value: f.hasta }),
-    lista(t('departamento'), 'departamento', [['', t('toda')], ...elegir(opciones.departamentos)], f.departamento),
-    opciones.empleados.length
-      ? lista(t('empleado'), 'empleado', [['', t('ninguno')], ...elegir(opciones.empleados)], f.empleado) : null,
-    boton(t('calcular'))), resultado);
-  await calcular(f);
+  const [ajustes, { adjuntos }] = await Promise.all([pedirAjustes(), pedir('adjuntos')]);
+  await conInforme(principal, (resultado, informe) => {
+    const tabla = el('div', { class: 'tabla', tabindex: 0 });
+    const dibujar = () => tabla.replaceChildren(pintarTabla(informe, ajustes, adjuntos));
+    dibujar();
+    resultado.replaceChildren(cabeceraVision(informe.vision), el('div', { class: 'titulo barra' },
+      casilla(t('ver_detalles'), {
+        checked: conDetalles,
+        onchange: evento => {
+          conDetalles = evento.target.checked;
+          dibujar();
+        },
+      }), salidas(informe.vision.nombre, resultado)), tabla);
+  });
 }
 
-const mostrar = r => r.estado === 'CORRECTA' ? numero.format(r.valor) : t(r.estado);
-const explicar = r => [r.estado === 'CORRECTA' && r.cobertura < 100 ? t('cobertura', r.cobertura) : '', ...r.avisos].filter(Boolean).join('\n');
-
-function celda(r) {
-  const nota = explicar(r);
-  return el('td', { style: { background: r.fondo, color: r.texto }, title: nota || null }, mostrar(r), nota ? ' *' : '');
-}
-
-function pintarInforme({ columnas, vision }) {
+function pintarTabla({ columnas, vision }, ajustes, adjuntos) {
+  const cabecera = coloresCabecera(ajustes);
   const filas = [];
   const agregar = (nodo, nivel) => {
+    const suyos = nivel === 3 ? adjuntos.filter(a => a.kpi === nodo.id) : [];
     filas.push(el('tr', { class: 'nivel' + nivel },
-      el('td', {}, nodo.nombre, nodo.valoracion
-        ? el('span', { class: nodo.valoracion, title: t(nodo.valoracion), 'aria-label': t(nodo.valoracion), role: 'img' }, nodo.valoracion === 'BUENA' ? ' ▲' : ' ▼') : null),
+      el('td', {}, nodo.nombre, marca(nodo), conDetalles ? detalles(nodo, ajustes, suyos) : null),
       el('td', {}, nodo.peso + ' %'), celda(nodo), nodo.periodos.map(celda)));
     nodo.hijos.forEach(h => agregar(h, nivel + 1));
   };
   vision.hijos.forEach(h => agregar(h, 1));
-  const nota = explicar(vision);
-  return [
-    el('div', { class: 'vision', style: { background: vision.fondo, color: vision.texto } },
-      el('div', {}, el('h2', {}, vision.nombre), nota ? el('small', {}, nota) : null), el('strong', {}, mostrar(vision))),
-    el('div', { class: 'tabla', tabindex: 0 }, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, t('vision')), el('th', {}, t('peso')), el('th', {}, t('puntuacion')), columnas.map(c => el('th', {}, c)))),
-      el('tbody', {}, filas))),
-  ];
+  return el('table', { 'data-hoja': vision.nombre },
+    el('thead', {}, el('tr', {}, el('th', { style: cabecera }, ['PERSPECTIVA', 'OBJETIVO', 'KPI'].map(n => titulo(ajustes, n)).join(' / ')),
+      ['PESO', 'PUNTUACION'].map(n => el('th', { style: cabecera }, titulo(ajustes, n))), columnas.map(c => el('th', { style: cabecera }, c)))),
+    el('tbody', {}, filas));
+}
+
+function detalles(n, ajustes, adjuntos) {
+  const datos = [['MAXIMO', n.maximo], ['META', n.objetivo], ['MINIMO', n.minimo], ['UNIDAD', n.unidad], ['CRITERIO', n.criterio && t(n.criterio)],
+    ['CALCULO', n.agregacion && t(n.agregacion)], ['FORMULA', n.formula]].filter(([, v]) => v != null && v !== '');
+  return el('small', { class: 'detalle' }, n.descripcion ? el('span', {}, n.descripcion) : null, el('span', {}, datos.map(([k, v]) => `${titulo(ajustes, k)}: ${v}`).join(' · ')),
+    adjuntos.map(a => el('a', { href: 'api/adjunto?id=' + a.id, target: '_blank', rel: 'noopener' }, a.nombre)));
 }

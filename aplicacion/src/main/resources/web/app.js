@@ -1,23 +1,31 @@
 import { verClave, verConfigurar, verEntrar } from './acceso.js';
-import { intentar, pedir, t } from './comun.js';
-import { olvidarFiltro, verCuadro } from './cuadro.js';
+import { verAjustes } from './ajustes.js';
+import { intentar, pedir, sesion, t } from './comun.js';
+import { verCuadro } from './cuadro.js';
 import { el } from './dom.js';
 import { verEstructura } from './estructura.js';
+import { verEstrategia } from './estrategia.js';
 import { verOrganizacion } from './fichas.js';
+import { olvidarFiltro } from './filtro.js';
 import { verMedir } from './medir.js';
 import { verUsuarios } from './usuarios.js';
 
 /** Dirección de cada pantalla, permiso que necesita y función que la dibuja. */
 const PANTALLAS = {
-  cuadro: ['VER', verCuadro], medir: ['MEDIR', verMedir], estructura: ['EDITAR', verEstructura],
-  organizacion: ['EDITAR', verOrganizacion], usuarios: ['ADMINISTRAR', verUsuarios], clave: ['VER', verClave],
+  cuadro: ['VER', verCuadro],
+  // Se cargan al abrirlas porque llevan la biblioteca de gráficos.
+  paneles: ['VER', async () => (await import('./paneles.js')).verPaneles()],
+  informes: ['VER', async () => (await import('./informes.js')).verInformes()],
+  estrategia: ['VER', verEstrategia], medir: ['MEDIR', verMedir], estructura: ['EDITAR', verEstructura],
+  organizacion: ['EDITAR', verOrganizacion], usuarios: ['ADMINISTRAR', verUsuarios],
+  ajustes: ['ADMINISTRAR', verAjustes], clave: ['VER', verClave],
 };
 const cabecera = document.querySelector('header');
-let usuario = null;
 
 async function iniciar() {
   const estado = await pedir('estado');
-  usuario = estado.usuario;
+  const { usuario } = estado;
+  sesion.usuario = usuario;
   cabecera.hidden = !usuario;
   if (!estado.configurado) return verConfigurar(iniciar);
   if (!usuario) return verEntrar(iniciar);
@@ -26,9 +34,10 @@ async function iniciar() {
 }
 
 async function navegar() {
-  if (!usuario) return;
-  const permitidas = Object.keys(PANTALLAS).filter(p => usuario.permisos.includes(PANTALLAS[p][0]));
-  const actual = permitidas.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cuadro';
+  if (!sesion.usuario) return;
+  const pedida = location.hash.slice(1).split('/')[0];
+  const permitidas = Object.keys(PANTALLAS).filter(p => sesion.usuario.permisos.includes(PANTALLAS[p][0]));
+  const actual = permitidas.includes(pedida) ? pedida : 'cuadro';
   cabecera.querySelector('nav').replaceChildren(...permitidas.map(p =>
     el('a', { href: '#' + p, 'aria-current': p === actual && 'page' }, t(p))));
   await intentar(PANTALLAS[actual][1]);

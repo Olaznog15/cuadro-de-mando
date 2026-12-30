@@ -202,7 +202,7 @@ public final class Fichas {
                 if ((v.get("latitud") == null) != (v.get("longitud") == null))
                     throw new ErrorUso("Escribe la latitud y la longitud, o ninguna de las dos");
             }
-            case FORMULA -> {
+            case FORMULA, TENDENCIA -> {
                 try {
                     new Expresion((String) v.get("texto"));
                 } catch (ErrorFormula e) {

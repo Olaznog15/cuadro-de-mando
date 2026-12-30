@@ -28,3 +28,9 @@ export function valores(formulario) {
   for (const c of formulario.querySelectorAll('[type=checkbox][name]')) datos[c.name] = c.checked;
   return datos;
 }
+
+export function descargar(nombre, blob) {
+  const url = URL.createObjectURL(blob);
+  el('a', { href: url, download: nombre }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

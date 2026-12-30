@@ -1,11 +1,11 @@
-/** Pide datos a la aplicación. Si algo va mal, lanza un Error con el mensaje para la persona. */
+/** Pide datos a la aplicación. Un archivo se envía tal cual. Si algo va mal, lanza un Error con el mensaje para la persona. */
 export async function pedir(ruta, datos, sinConexion = 'Error') {
   let respuesta;
   try {
     respuesta = await fetch('api/' + ruta, datos === undefined ? {} : {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Cuadro': '1' },
-      body: JSON.stringify(datos),
+      headers: { 'Content-Type': datos instanceof Blob ? 'application/octet-stream' : 'application/json', 'X-Cuadro': '1' },
+      body: datos instanceof Blob ? datos : JSON.stringify(datos),
     });
   } catch {
     throw new Error(sinConexion);

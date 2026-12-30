@@ -12,7 +12,8 @@ export async function verEstructura() {
       boton(t('crear_') + ' ' + t('VISION'), { onclick: () => intentar(() => editar('VISION', null, verEstructura)) })),
     ...filas[0].map(vision => elemento(filas, 0, vision)),
     ...(filas[0].length ? [] : [el('p', { class: 'nota' }, t('vacio'))]),
-    await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'texto'], verEstructura));
+    await tabla('FORMULA', 'formulas', ['codigo', 'nombre', 'texto'], verEstructura),
+    await tabla('TENDENCIA', 'formulas_tendencia', ['codigo', 'nombre', 'texto'], verEstructura));
 }
 
 function elemento(filas, nivel, fila) {

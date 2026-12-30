@@ -5,16 +5,20 @@ import cuadro.util.ErrorUso;
 import java.time.Clock;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Cuentas, roles e inicio de sesión. */
 public final class Usuarios {
     /** @param sesion cambia al modificar la clave o desactivar la cuenta, y cierra las sesiones abiertas */
-    public record Usuario(long id, String cuenta, String nombre, boolean activo, int sesion, Set<Permiso> permisos) {}
+    public record Usuario(long id, String cuenta, String nombre, boolean activo, int sesion, Set<Permiso> permisos,
+            List<Long> roles, Long empleado) {}
 
-    public record Rol(long id, String nombre) {}
+    /** @param departamentos junto con empleados, lo único que puede consultar; si los dos están vacíos, no hay límite */
+    public record Rol(long id, String nombre, Set<Permiso> permisos, List<Long> departamentos, List<Long> empleados) {}
 
     public static final long ROL_ADMINISTRACION = 1;
     private static final int CLAVE_MINIMA = 10;
@@ -48,7 +52,6 @@ public final class Usuarios {
         if (!cuenta.matches("[\\p{L}\\p{N}._@-]{2,50}"))
             throw new ErrorUso("La cuenta necesita entre 2 y 50 letras o números, sin espacios");
         if (nombre.isBlank()) throw new ErrorUso("Falta el nombre");
-        if (roles.isEmpty()) throw new ErrorUso("Elige al menos un rol");
         validarClave(clave);
         String protegida = Claves.proteger(clave);
         return base.transaccion(() -> {
@@ -56,10 +59,7 @@ public final class Usuarios {
                 throw new ErrorUso("Ya existe esa cuenta");
             base.ejecutar("INSERT INTO usuario (cuenta, nombre, clave) VALUES (?, ?, ?)", cuenta, nombre.strip(), protegida);
             long id = base.consultar("SELECT last_insert_rowid()", r -> r.getLong(1)).getFirst();
-            for (long rol : Set.copyOf(roles)) {
-                if (base.ejecutar("INSERT INTO usuario_rol (usuario, rol) SELECT ?, id FROM rol WHERE id = ?", id, rol) == 0)
-                    throw new ErrorUso("No existe ese rol");
-            }
+            ponerRoles(id, roles);
             return buscar(id).orElseThrow();
         });
     }
@@ -100,10 +100,68 @@ public final class Usuarios {
         base.transaccion(() -> {
             if (base.ejecutar("UPDATE usuario SET activo = ?, sesion = sesion + 1 WHERE id = ?", activo ? 1 : 0, id) == 0)
                 throw new ErrorUso("No existe ese usuario");
-            if (listar().stream().noneMatch(u -> u.activo() && u.permisos().contains(Permiso.ADMINISTRAR)))
-                throw new ErrorUso("Tiene que quedar al menos una cuenta activa que pueda administrar");
+            comprobarAdministracion();
             return null;
         });
+    }
+
+    /** @param empleado ficha de esa persona, o null */
+    public void editar(long id, String nombre, Collection<Long> roles, Long empleado) {
+        if (nombre.isBlank()) throw new ErrorUso("Falta el nombre");
+        base.transaccion(() -> {
+            if (base.ejecutar("UPDATE usuario SET nombre = ? WHERE id = ?", nombre.strip(), id) == 0) throw new ErrorUso("No existe ese usuario");
+            base.ejecutar("DELETE FROM usuario_rol WHERE usuario = ?", id);
+            ponerRoles(id, roles);
+            comprobarAdministracion();
+            base.ejecutar("UPDATE empleado SET usuario = NULL WHERE usuario = ?", id);
+            if (empleado != null && base.ejecutar("UPDATE empleado SET usuario = ? WHERE id = ? AND usuario IS NULL", id, empleado) == 0)
+                throw new ErrorUso("Ese empleado no existe o ya tiene otra cuenta");
+            return null;
+        });
+    }
+
+    /** @param id null para crear un rol nuevo */
+    public long guardarRol(Long id, String nombre, Collection<Permiso> permisos, Collection<Long> departamentos, Collection<Long> empleados) {
+        if (id != null && id == ROL_ADMINISTRACION) throw new ErrorUso("El rol de administración no se puede cambiar");
+        return base.transaccion(() -> {
+            if (!base.consultar("SELECT 1 FROM rol WHERE nombre = ? AND id IS NOT ?", _ -> true, nombre.strip(), id).isEmpty())
+                throw new ErrorUso("Ya existe un rol con ese nombre");
+            if (id == null) base.ejecutar("INSERT INTO rol (nombre) VALUES (?)", nombre.strip());
+            else if (base.ejecutar("UPDATE rol SET nombre = ? WHERE id = ?", nombre.strip(), id) == 0) throw new ErrorUso("No existe ese rol");
+            long rol = id == null ? base.consultar("SELECT last_insert_rowid()", r -> r.getLong(1)).getFirst() : id;
+            ponerLista(rol, "permiso", permisos);
+            ponerLista(rol, "departamento", departamentos);
+            ponerLista(rol, "empleado", empleados);
+            return rol;
+        });
+    }
+
+    public void borrarRol(long id) {
+        if (id == ROL_ADMINISTRACION) throw new ErrorUso("El rol de administración no se puede cambiar");
+        try {
+            base.ejecutar("DELETE FROM rol WHERE id = ?", id);
+        } catch (Base.ErrorDatos e) {
+            if (e.enUso()) throw new ErrorUso("No se puede eliminar porque hay cuentas con ese rol");
+            throw e;
+        }
+    }
+
+    /** Quien tiene todos sus roles limitados ve lo que permiten entre todos, su ficha de empleado y sus departamentos. */
+    public Vista vista(Usuario usuario) {
+        List<Rol> suyos = roles().stream().filter(r -> usuario.roles().contains(r.id())).toList();
+        if (usuario.permisos().contains(Permiso.ADMINISTRAR)
+                || suyos.stream().anyMatch(r -> r.departamentos().isEmpty() && r.empleados().isEmpty())) return new Vista(true, Set.of(), Set.of());
+        Set<Long> departamentos = new HashSet<>();
+        Set<Long> empleados = new HashSet<>();
+        suyos.forEach(r -> {
+            departamentos.addAll(r.departamentos());
+            empleados.addAll(r.empleados());
+        });
+        if (usuario.empleado() != null) {
+            empleados.add(usuario.empleado());
+            departamentos.addAll(base.consultar("SELECT departamento FROM empleado_departamento WHERE empleado = ?", r -> r.getLong(1), usuario.empleado()));
+        }
+        return new Vista(false, departamentos, empleados);
     }
 
     public Optional<Usuario> buscar(long id) {
@@ -115,18 +173,45 @@ public final class Usuarios {
     }
 
     public List<Rol> roles() {
-        return base.consultar("SELECT id, nombre FROM rol ORDER BY id", r -> new Rol(r.getLong(1), r.getString(2)));
+        return base.consultar("""
+                SELECT id, nombre, (SELECT group_concat(permiso) FROM rol_permiso WHERE rol = r.id),
+                  (SELECT group_concat(departamento) FROM rol_departamento WHERE rol = r.id),
+                  (SELECT group_concat(empleado) FROM rol_empleado WHERE rol = r.id) FROM rol r ORDER BY id""",
+                r -> new Rol(r.getLong(1), r.getString(2), permisos(r.getString(3)), ids(r.getString(4)), ids(r.getString(5))));
     }
 
     private List<Usuario> leer(String condicion, Object... valores) {
         return base.consultar("""
-                SELECT u.id, u.cuenta, u.nombre, u.activo, u.sesion, group_concat(DISTINCT p.permiso)
+                SELECT u.id, u.cuenta, u.nombre, u.activo, u.sesion, group_concat(DISTINCT p.permiso),
+                  group_concat(DISTINCT r.rol), (SELECT id FROM empleado WHERE usuario = u.id)
                 FROM usuario u
                 LEFT JOIN usuario_rol r ON r.usuario = u.id
                 LEFT JOIN rol_permiso p ON p.rol = r.rol
                 %s GROUP BY u.id ORDER BY u.cuenta""".formatted(condicion),
                 r -> new Usuario(r.getLong(1), r.getString(2), r.getString(3), r.getBoolean(4), r.getInt(5),
-                        permisos(r.getString(6))), valores);
+                        permisos(r.getString(6)), ids(r.getString(7)), r.getString(8) == null ? null : r.getLong(8)), valores);
+    }
+
+    private void ponerRoles(long usuario, Collection<Long> roles) {
+        if (roles.isEmpty()) throw new ErrorUso("Elige al menos un rol");
+        for (long rol : Set.copyOf(roles)) {
+            if (base.ejecutar("INSERT INTO usuario_rol (usuario, rol) SELECT ?, id FROM rol WHERE id = ?", usuario, rol) == 0)
+                throw new ErrorUso("No existe ese rol");
+        }
+    }
+
+    private void ponerLista(long rol, String columna, Collection<?> valores) {
+        base.ejecutar("DELETE FROM rol_" + columna + " WHERE rol = ?", rol);
+        for (Object v : Set.copyOf(valores)) base.ejecutar("INSERT INTO rol_%1$s (rol, %1$s) VALUES (?, ?)".formatted(columna), rol, v);
+    }
+
+    private void comprobarAdministracion() {
+        if (listar().stream().noneMatch(u -> u.activo() && u.permisos().contains(Permiso.ADMINISTRAR)))
+            throw new ErrorUso("Tiene que quedar al menos una cuenta activa que pueda administrar");
+    }
+
+    private static List<Long> ids(String lista) {
+        return lista == null ? List.of() : Stream.of(lista.split(",")).map(Long::valueOf).toList();
     }
 
     private static Set<Permiso> permisos(String lista) {

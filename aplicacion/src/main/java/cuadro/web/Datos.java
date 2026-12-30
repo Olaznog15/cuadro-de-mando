@@ -34,6 +34,20 @@ record Datos(Map<String, Object> valores) {
         throw falta(nombre);
     }
 
+    /** Lista de objetos. */
+    @SuppressWarnings("unchecked")
+    List<Datos> grupos(String nombre) {
+        return lista(nombre).stream().map(v -> {
+            if (v instanceof Map<?, ?> mapa) return new Datos((Map<String, Object>) mapa);
+            throw falta(nombre);
+        }).toList();
+    }
+
+    List<?> lista(String nombre) {
+        if (valores.get(nombre) instanceof List<?> lista) return lista;
+        throw falta(nombre);
+    }
+
     boolean si(String nombre) {
         return Boolean.TRUE.equals(valores.get(nombre));
     }
@@ -50,8 +64,7 @@ record Datos(Map<String, Object> valores) {
     }
 
     List<Long> ids(String nombre) {
-        if (valores.get(nombre) instanceof List<?> lista) return lista.stream().map(v -> id(nombre, v)).toList();
-        throw falta(nombre);
+        return lista(nombre).stream().map(v -> id(nombre, v)).toList();
     }
 
     /** Acepta coma o punto como separador de decimales. */

@@ -12,12 +12,15 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Registro de mediciones de toda la organización, de un departamento o de un empleado
 - Edición de visiones, perspectivas, objetivos, KPI, pesos y fórmulas simples
 - Departamentos y empleados, con su jerarquía
-- Cuentas, roles e inicio de sesión
+- Paneles con gráficos, anillo de pesos y mapa de departamentos
+- Informe por departamento, informe personal, tendencias entre dos periodos e histórico diario
+- Mapa estratégico y análisis DAFO
+- Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
+- Archivos de los KPI, colores y textos de los informes
+- Cuentas y roles, que pueden limitar los departamentos y empleados que se consultan
 
 ## Qué falta
 
-- Informes, tendencias, histórico, mapa estratégico, DAFO y exportación a Excel y PDF
-- Archivos adjuntos de los KPI, fórmulas de tendencia y edición de los colores
 - PDCA, evaluación 360, aprobaciones, tareas programadas y correo
 - Pronósticos, espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
 - Fórmulas y agregaciones con código, integraciones y panel incrustado
@@ -56,6 +59,8 @@ Reciben `target` (valor objetivo) y `actual` (valor real):
 Admiten `+ - * /`, comparaciones, `y`, `o`, `no` y las funciones `si`, `abs`, `max`, `min`, `raiz`, `redondear` y
 `no_calculable`.
 
+Las fórmulas de tendencia reciben `actual` y `anterior`, las puntuaciones de los dos periodos.
+
 ## Diferencias a propósito con bamboobsc
 
 Las pruebas comparan el cálculo con los resultados de bamboobsc 0.7.8. Solo cambia lo que era un error:
@@ -68,6 +73,9 @@ Las pruebas comparan el cálculo con los resultados de bamboobsc 0.7.8. Solo cam
 | Objetivo 0 en F001 | Da cifras como 600 % | No calculable, salvo que el valor real también sea 0 |
 | Bajar de 80 a 0 | −80 % | −100 % |
 | KPI en los que menos es mejor | Se valoran al revés | Se valoran bien |
+| Día sin guardar en el histórico | Aparece como 0 | Aparece vacío |
+| Límites de departamentos por rol | Solo se quitan de las listas | También se comprueban al consultar |
+| Informe por departamento o personal | Muestra un semestre o el año | Muestra los dos semestres y el año |
 | Consultar la API | Sin contraseña | Hace falta una cuenta con permiso |
 
 ## Licencia

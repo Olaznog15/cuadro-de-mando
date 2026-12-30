@@ -9,6 +9,10 @@ export const numero = new Intl.NumberFormat('es', { minimumFractionDigits: 2, ma
 export const principal = document.querySelector('main');
 export const FRECUENCIAS = ['ANUAL', 'SEMESTRE', 'TRIMESTRE', 'MES', 'SEMANA', 'DIA'].map(f => [f, t(f)]);
 
+/** Cuenta con la que se ha entrado; la pone app.js. */
+export const sesion = { usuario: null };
+export const puede = permiso => sesion.usuario.permisos.includes(permiso);
+
 export const pedir = (ruta, datos) => pedirApi(ruta, datos, t('sin_conexion'));
 
 /** Convierte [{id, nombre}] en opciones para una lista. */
@@ -45,3 +49,13 @@ export function formulario(atributos, alEnviar, ...campos) {
     },
   }, ...campos);
 }
+
+/** Pantalla con varias vistas. La elegida va en la dirección: #pantalla/vista. */
+export const conPestanas = (pantalla, vistas) => async () => {
+  const pedida = location.hash.split('/')[1];
+  const actual = pedida in vistas ? pedida : Object.keys(vistas)[0];
+  const contenido = el('div');
+  principal.replaceChildren(el('nav', { class: 'pestanas', 'aria-label': t(pantalla) }, Object.keys(vistas).map(v =>
+    el('a', { href: `#${pantalla}/${v}`, 'aria-current': v === actual && 'page' }, t(v)))), contenido);
+  await vistas[actual](contenido);
+};

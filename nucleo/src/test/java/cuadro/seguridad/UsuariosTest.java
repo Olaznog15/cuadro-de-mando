@@ -97,4 +97,21 @@ class UsuariosTest {
         @Override public Clock withZone(ZoneId zona) { return this; }
         @Override public Instant instant() { return ahora; }
     }
+
+    @Test
+    void unRolPuedeLimitarLoQueSeConsulta() {
+        base.ejecutar("INSERT INTO departamento (id, codigo, nombre) VALUES (1, 'A', 'A'), (2, 'B', 'B'), (3, 'C', 'C')");
+        base.ejecutar("INSERT INTO empleado (id, codigo, nombre) VALUES (1, 'E', 'Eva')");
+        base.ejecutar("INSERT INTO empleado_departamento VALUES (1, 2)");
+        long id = usuarios.crear("eva", "Eva", CLAVE, List.of(3L)).id();
+        assertTrue(usuarios.vista(usuarios.buscar(id).orElseThrow()).permite(3L, null), "un rol sin límites lo ve todo");
+        long rol = usuarios.guardarRol(null, "Zona A", List.of(Permiso.VER), List.of(1L), List.of());
+        usuarios.editar(id, "Eva", List.of(rol), 1L);
+        Vista vista = usuarios.vista(usuarios.buscar(id).orElseThrow());
+        assertTrue(vista.permite(1L, null) && vista.permite(2L, null) && vista.permite(null, 1L) && vista.permite(null, null));
+        assertFalse(vista.permite(3L, null));
+        assertThrows(ErrorUso.class, () -> usuarios.borrarRol(rol));
+        assertThrows(ErrorUso.class, () -> usuarios.guardarRol(Usuarios.ROL_ADMINISTRACION, "x", List.of(), List.of(), List.of()));
+        assertThrows(ErrorUso.class, () -> usuarios.editar(1, "Ana", List.of(rol), null), "tiene que quedar quien administre");
+    }
 }

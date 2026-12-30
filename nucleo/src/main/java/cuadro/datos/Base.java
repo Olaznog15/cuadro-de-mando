@@ -156,7 +156,7 @@ public final class Base implements AutoCloseable {
         for (int i = 0; i < valores.length; i++) {
             Object v = valores[i];
             s.setObject(i + 1, v instanceof BigDecimal n ? n.toPlainString()
-                    : v == null || v instanceof Number ? v : v.toString());
+                    : v == null || v instanceof Number || v instanceof byte[] ? v : v.toString());
         }
         return s;
     }

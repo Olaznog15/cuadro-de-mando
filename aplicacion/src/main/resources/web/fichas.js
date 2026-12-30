@@ -17,7 +17,7 @@ function control(c, valor, enlaces) {
     case 'OPCION':
       return lista(nombre, c.nombre, c.opciones.map(o => [o, t(o)]), valor);
     case 'ENLACE':
-      return lista(nombre, c.nombre, elegir(enlaces[c.destino]), String(valor));
+      return lista(nombre, c.nombre, [...(c.obligatorio ? [] : [['', t('ninguno')]]), ...elegir(enlaces[c.destino])], String(valor ?? ''));
     case 'ENLACES':
       return enlaces[c.destino].length ? el('fieldset', { 'data-enlaces': c.nombre }, el('legend', {}, nombre),
         elegir(enlaces[c.destino]).map(([id, n]) => casilla(n, { value: id, checked: (valor ?? []).includes(Number(id)) }))) : null;
@@ -37,7 +37,7 @@ export async function editar(tipo, fila, volver, valores = {}) {
   const datos = fila ?? { ...INICIALES, ...valores };
   // Un elemento no puede depender de sí mismo.
   if (fila && enlaces[tipo]) enlaces[tipo] = enlaces[tipo].filter(o => o.id !== fila.id);
-  const falta = campos.find(c => c.clase === 'ENLACE' && !enlaces[c.destino].length);
+  const falta = campos.find(c => c.clase === 'ENLACE' && c.obligatorio && !enlaces[c.destino].length);
   if (falta) {
     avisar(t('crear_antes', t('campo_' + falta.nombre)), true);
     return;
@@ -62,8 +62,37 @@ export async function editar(tipo, fila, volver, valores = {}) {
           avisar(t('eliminado'));
           await volver();
         }),
-      }) : null)));
+      }) : null)), ...(tipo === 'KPI' && fila ? [await verAdjuntos(fila)] : []));
   scrollTo(0, 0);
+}
+
+async function verAdjuntos(kpi) {
+  const seccion = el('section', { class: 'adjuntos' });
+  const dibujar = async () => {
+    const { adjuntos } = await pedir('adjuntos');
+    seccion.replaceChildren(el('h2', {}, t('adjuntos')), el('ul', {}, adjuntos.filter(a => a.kpi === kpi.id).map(a => el('li', {},
+      el('a', { href: 'api/adjunto?id=' + a.id, target: '_blank', rel: 'noopener' }, a.nombre), ' ',
+      boton(t('eliminar'), {
+        type: 'button', class: 'discreto', 'aria-label': t('eliminar') + ' ' + a.nombre,
+        onclick: () => intentar(async () => {
+          if (!confirm(t('confirmar', a.nombre))) return;
+          await pedir('adjuntos/borrar', { id: a.id });
+          await dibujar();
+        }),
+      })))),
+    el('label', {}, t('subir_archivo'), el('input', {
+      type: 'file',
+      onchange: ({ target }) => intentar(async () => {
+        const [archivo] = target.files;
+        if (!archivo) return;
+        await pedir('adjuntos?' + new URLSearchParams({ kpi: kpi.id, nombre: archivo.name }), archivo);
+        avisar(t('guardado'));
+        await dibujar();
+      }),
+    })));
+  };
+  await dibujar();
+  return seccion;
 }
 
 /** Lista de fichas con botones para crear y editar. */

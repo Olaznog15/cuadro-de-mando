@@ -8,3 +8,9 @@ Proceden de bamboobsc, con cambios:
 - las cifras de ejemplo de nucleo/src/main/resources/ejemplo/datos.sql;
 - los resultados de nucleo/src/test/resources/referencia-bamboobsc.json,
   obtenidos al ejecutar la versión 0.7.8.
+
+Incluye estos archivos de otros proyectos, en aplicacion/src/main/resources/web/externo:
+- echarts.esm.min.js: Apache ECharts 6.1.0, Copyright 2017-2026 The Apache Software Foundation,
+  licencia Apache 2.0. Contiene partes de d3 con licencia BSD. Los textos están en la carpeta licencias.
+- mundo.json: fronteras de Natural Earth (dominio público), tomadas del paquete world-atlas 2.0.2
+  (Copyright 2013-2019 Michael Bostock, licencia ISC, en licencias) y pasadas a GeoJSON.
