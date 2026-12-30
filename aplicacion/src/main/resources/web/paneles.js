@@ -1,5 +1,6 @@
 import { conPestanas, elegir, formulario, pedir, t } from './comun.js';
 import { boton, campo, el, lista } from './dom.js';
+import { verEspacios } from './espacios.js';
 import { conInforme, pedirOpciones } from './filtro.js';
 import { AYUDA, AZUL, cargarMundo, cifra, corto, ejeTexto, ejeValor, grafico, RAYA } from './graficos.js';
 import { cabeceraVision, celda, marca, pedirAjustes, salidas, titulo } from './resultado.js';
@@ -10,7 +11,7 @@ const RADIOS = [85, 160, 240];
 const ANCHO_LETRA = 7;
 const nodos = (nodo, nivel) => nivel ? nodo.hijos.flatMap(h => nodos(h, nivel - 1)) : [nodo];
 
-export const verPaneles = conPestanas('paneles', { indicadores: verIndicadores, anillo: verAnillo, regiones: verRegiones });
+export const verPaneles = conPestanas('paneles', { indicadores: verIndicadores, anillo: verAnillo, regiones: verRegiones, espacios: verEspacios });
 
 let nivel = 'PERSPECTIVA';
 

@@ -15,6 +15,8 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 - Paneles con gráficos, anillo de pesos y mapa de departamentos
 - Informe por departamento, informe personal, tendencias entre dos periodos e histórico diario
 - Pronósticos ARIMA de las puntuaciones
+- Consultas SQL guardadas, con gráficos, sobre estos datos o los de otras bases
+- Espacios de trabajo con los paneles que se elijan, incluidas páginas de otras webs
 - Mapa estratégico y análisis DAFO
 - Exportación a Excel y a PDF, desde el diálogo de impresión del navegador
 - Importación y exportación en CSV de fichas y mediciones
@@ -26,8 +28,8 @@ En construcción: el nombre es provisional y todavía faltan funciones.
 
 ## Qué falta
 
-- Espacios de trabajo, consultas SQL, OLAP, plantillas de informes, formularios y editor de código
-- Fórmulas y agregaciones con código, integraciones y panel incrustado
+- OLAP, plantillas de informes, formularios y editor de código
+- Fórmulas y agregaciones con código, e integraciones
 - El resto de idiomas de bamboobsc y los instaladores
 
 ## Ponerlo en marcha
@@ -70,6 +72,12 @@ un archivo ajeno no puede ejecutar código.
 La contraseña del correo se guarda sin cifrar en la carpeta de datos, porque hace falta para enviar. Conviene usar una
 contraseña de aplicación. Las tareas y los correos solo salen mientras la aplicación está abierta; lo que tocaba con ella
 cerrada se hace una vez al abrirla.
+
+## Consultas a otras bases de datos
+
+SQLite y H2 funcionan sin instalar nada. Para las demás, copia el archivo `.jar` de su controlador JDBC en la subcarpeta
+`controladores` de la carpeta de datos. Las consultas solo leen, paran a los 30 segundos y enseñan como mucho 5000 filas. Las
+que usan los datos de esta aplicación no pueden ver contraseñas, notas privadas ni respuestas de evaluaciones.
 
 ## Fórmulas simples
 

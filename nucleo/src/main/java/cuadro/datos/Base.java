@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
+import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
@@ -49,10 +50,12 @@ public final class Base implements AutoCloseable {
         }
     }
 
+    private final Path archivo;
     private final Connection conexion;
     private final ReentrantLock turno = new ReentrantLock();
 
     public Base(Path archivo) {
+        this.archivo = archivo;
         try {
             Files.createDirectories(archivo.toAbsolutePath().getParent());
             conexion = DriverManager.getConnection("jdbc:sqlite:" + archivo);
@@ -68,6 +71,14 @@ public final class Base implements AutoCloseable {
         } catch (SQLException e) {
             throw new ErrorDatos(e);
         }
+    }
+
+    /** Otra conexión a los mismos datos, que no puede cambiarlos y no hace esperar a las demás. */
+    public Connection abrirLectura() throws SQLException {
+        SQLiteConfig opciones = new SQLiteConfig();
+        opciones.setReadOnly(true);
+        opciones.setBusyTimeout(5000);
+        return opciones.createConnection("jdbc:sqlite:" + archivo);
     }
 
     public <T> List<T> consultar(String sql, Lector<T> lector, Object... valores) {

@@ -19,6 +19,7 @@ const PANTALLAS = {
   // Se cargan al abrirlas porque llevan la biblioteca de gráficos.
   paneles: ['VER', async () => (await import('./paneles.js')).verPaneles()],
   informes: ['VER', async () => (await import('./informes.js')).verInformes()],
+  consultas: ['VER', async () => (await import('./consultas.js')).verConsultas()],
   estrategia: ['VER', verEstrategia], mejora: ['VER', verMejora], agenda: ['VER', verAgenda], medir: ['MEDIR', verMedir], estructura: ['EDITAR', verEstructura],
   organizacion: ['EDITAR', verOrganizacion], usuarios: ['ADMINISTRAR', verUsuarios],
   automatico: ['ADMINISTRAR', verAutomatico],

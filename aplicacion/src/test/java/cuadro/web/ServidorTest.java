@@ -180,10 +180,12 @@ class ServidorTest {
         for (var tipo : cuadro.cuadromando.Estrategia.Tipo.values()) assertTrue(textos.containsKey(tipo.name()), tipo.name());
         for (Enum<?>[] grupo : new Enum<?>[][] {cuadro.avisos.Tareas.Tipo.values(), cuadro.avisos.Correo.Estado.values(), cuadro.procesos.Tramite.values(), cuadro.mejora.Proyectos.Fase.values()})
             for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
+        for (Enum<?>[] grupo : new Enum<?>[][] {cuadro.consultas.Consultas.Grafico.values(), cuadro.cuadromando.Espacios.Tipo.values()})
+            for (var valor : grupo) assertTrue(textos.containsKey(valor.name()), valor.name());
         for (var valor : cuadro.avisos.Tareas.Avisar.values()) assertTrue(textos.containsKey("avisar_" + valor), valor.name());
         for (var valor : cuadro.avisos.Cartero.Seguridad.values()) assertTrue(textos.containsKey("seguridad_" + valor), valor.name());
-        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "cuadro", "csv", "estrategia", "estructura",
-                "evaluaciones", "excel", "fichas", "filtro", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
+        for (String archivo : new String[] {"acceso", "agenda", "ajustes", "app", "aprobacion", "automatico", "consultas", "csv", "cuadro", "espacios", "estrategia", "estructura",
+                "evaluaciones", "excel", "fichas", "filtro", "graficoConsulta", "graficos", "informes", "medir", "mejora", "paneles", "pdca", "pronosticos", "resultado", "usuarios"}) {
             var usos = java.util.regex.Pattern.compile("\\b(?:t|accion)\\('([^']+)'[,)]").matcher(cuadro.datos.Base.leerRecurso("/web/" + archivo + ".js"));
             while (usos.find()) assertTrue(textos.containsKey(usos.group(1)), archivo + ": " + usos.group(1));
         }

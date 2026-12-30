@@ -3,8 +3,10 @@ package cuadro.web;
 import cuadro.avisos.Agenda;
 import cuadro.avisos.Correo;
 import cuadro.avisos.Tareas;
+import cuadro.consultas.Consultas;
 import cuadro.cuadromando.Ajustes;
 import cuadro.cuadromando.CuadroMando;
+import cuadro.cuadromando.Espacios;
 import cuadro.cuadromando.Historico;
 import cuadro.datos.Base;
 import cuadro.datos.Registro;
@@ -40,6 +42,7 @@ public final class Servidor implements AutoCloseable {
     private final Tomcat tomcat = new Tomcat();
     private final Base base;
     private final Motor motor;
+    private final Consultas consultas;
     private final ScheduledExecutorService segundoPlano = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory());
     private boolean cerrado;
 
@@ -47,6 +50,7 @@ public final class Servidor implements AutoCloseable {
     public Servidor(Path datos, int puerto, Clock reloj) throws IOException, LifecycleException {
         base = new Base(datos.resolve("cuadro.db"));
         motor = new MotorFlowable(datos.resolve("procesos"));
+        consultas = new Consultas(base, datos.resolve("controladores"));
         Clock local = reloj.withZone(ZoneId.systemDefault());
         try {
             tomcat.setBaseDir(Files.createTempDirectory("cuadro-tomcat").toString());
@@ -71,7 +75,8 @@ public final class Servidor implements AutoCloseable {
             Agenda agenda = new Agenda(base, correo);
             Tomcat.addServlet(contexto, "api", new Api(base, usuarios, cuadro, historico, registro, List.of(
                     new ApiMejora(base, new Aprobaciones(base, motor, local), motor, usuarios, cuadro, registro).rutas(),
-                    new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas()))).addMapping("/api/*");
+                    new ApiAvisos(agenda, tareas, correo, ajustes, usuarios, registro, local).rutas(),
+                    new ApiConsultas(consultas, new Espacios(base), registro).rutas()))).addMapping("/api/*");
             Tomcat.addServlet(contexto, "paginas", new Paginas()).addMapping("/");
             tomcat.start();
             if (tomcat.getConnector().getLocalPort() < 0)
@@ -106,6 +111,7 @@ public final class Servidor implements AutoCloseable {
         } catch (LifecycleException e) {
             System.err.println("Al cerrar el servidor: " + e.getMessage());
         } finally {
+            consultas.close();
             motor.close();
             base.close();
         }
